@@ -75,4 +75,28 @@ describe("TD15 - Gerar relatório (UC12, US14)", () => {
     expect(error.message).not.toContain("ENOENT");
     expect(eventoRepository.criar).not.toHaveBeenCalled();
   });
+
+  it("TD15-R4: sem registros no período -> informa relatório vazio", async () => {
+    usuarioRepository.listar.mockResolvedValue(fixtures.usuarios);
+    ocorrenciaRepository.listar.mockResolvedValue(fixtures.ocorrencias);
+    areaRepository.listar.mockResolvedValue(fixtures.areas);
+    eventoRepository.listar.mockResolvedValue(fixtures.eventos);
+
+    await expect(
+      estatisticasService.gerarRelatorio({
+        usuario: fixtures.usuarios[1],
+        inicio: "2026-01-01",
+        fim: "2026-01-31",
+      }),
+    ).resolves.toEqual({
+      vazio: true,
+      mensagem: "Não há registros no período.",
+    });
+
+    expect(usuarioRepository.listar).toHaveBeenCalledTimes(1);
+    expect(ocorrenciaRepository.listar).toHaveBeenCalledTimes(1);
+    expect(areaRepository.listar).toHaveBeenCalledTimes(1);
+    expect(eventoRepository.listar).toHaveBeenCalledTimes(1);
+    expect(eventoRepository.criar).not.toHaveBeenCalled();
+  });
 });
