@@ -1,0 +1,38 @@
+jest.mock("../../src/repositories/usuarios.repository");
+jest.mock("../../src/repositories/ocorrencias.repository");
+jest.mock("../../src/repositories/areas.repository");
+jest.mock("../../src/repositories/eventos.repository");
+
+const usuarioRepository = require("../../src/repositories/usuarios.repository");
+const ocorrenciaRepository = require("../../src/repositories/ocorrencias.repository");
+const areaRepository = require("../../src/repositories/areas.repository");
+const eventoRepository = require("../../src/repositories/eventos.repository");
+const estatisticasService = require("../../src/services/estatisticas.service");
+const fixtures = require("../../test-support/fixtures");
+
+describe("TD15 - Gerar relatório (UC12, US14)", () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+    jest.useFakeTimers({ now: new Date("2026-11-29T15:00:00Z") });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("TD15-R1: usuário não administrador -> 403 e não consulta repositórios", async () => {
+    await expect(
+      estatisticasService.gerarRelatorio({
+        usuario: fixtures.usuarios[0],
+        inicio: "2026-11-01",
+        fim: "2026-11-29",
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    expect(usuarioRepository.listar).not.toHaveBeenCalled();
+    expect(ocorrenciaRepository.listar).not.toHaveBeenCalled();
+    expect(areaRepository.listar).not.toHaveBeenCalled();
+    expect(eventoRepository.listar).not.toHaveBeenCalled();
+    expect(eventoRepository.criar).not.toHaveBeenCalled();
+  });
+});
