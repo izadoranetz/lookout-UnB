@@ -6,8 +6,16 @@ const usuarioRepository = require("../repositories/usuarios.repository");
 
 const fusoHorario = "America/Sao_Paulo";
 const raioTerraMetros = 6371000;
-const statusContabilizados = new Set(["aberta", "em andamento", "resolvido"]);
+const statusRelatorio = ["aberta", "em andamento", "resolvido"];
+const statusContabilizados = new Set(statusRelatorio);
 const tiposEventosRelatorio = new Set(["acesso", "pesquisa"]);
+const tiposOcorrenciaRelatorio = [
+  "Iluminação",
+  "Infraestrutura",
+  "Segurança",
+  "Limpeza",
+  "Outro",
+];
 
 function criarErro(mensagem, statusCode) {
   const error = new Error(mensagem);
@@ -96,6 +104,14 @@ function estaNoPeriodo(data, periodo) {
 
   const dataLocal = formatarDataLocal(dataConvertida);
   return dataLocal >= periodo.inicio && dataLocal <= periodo.fim;
+}
+
+function ocorrenciaContabilizavel(ocorrencia) {
+  const status =
+    ocorrencia.status === undefined ? "aberta" : ocorrencia.status;
+  return (
+    ocorrencia.excluida !== true && statusContabilizados.has(status)
+  );
 }
 
 function criarChavesEvolucao(inicio, fim, periodo) {
@@ -239,9 +255,7 @@ async function consultar({ usuario, regiaoId, periodo }) {
   let totalNoPeriodo = 0;
 
   for (const ocorrencia of ocorrencias) {
-    const status =
-      ocorrencia.status === undefined ? "aberta" : ocorrencia.status;
-    if (ocorrencia.excluida === true || !statusContabilizados.has(status)) {
+    if (!ocorrenciaContabilizavel(ocorrencia)) {
       continue;
     }
 
@@ -320,25 +334,94 @@ async function gerarRelatorio({ usuario, inicio, fim }) {
     throw criarErro("Não foi possível gerar o relatório", 500);
   }
 
-  const temRegistros =
-    usuarios.some((usuario) => estaNoPeriodo(usuario.criadoEm, periodo)) ||
-    ocorrencias.some((ocorrencia) =>
+  const usuariosNoPeriodo = usuarios.filter((usuario) =>
+    estaNoPeriodo(usuario.criadoEm, periodo),
+  );
+  const ocorrenciasNoPeriodo = ocorrencias.filter(
+    (ocorrencia) =>
+      ocorrenciaContabilizavel(ocorrencia) &&
       estaNoPeriodo(ocorrencia.criadaEm, periodo),
-    ) ||
-    eventos.some(
-      (evento) =>
-        tiposEventosRelatorio.has(evento.tipo) &&
-        estaNoPeriodo(evento.criadaEm, periodo),
-    );
+  );
+  const eventosNoPeriodo = eventos.filter(
+    (evento) =>
+      tiposEventosRelatorio.has(evento.tipo) &&
+      estaNoPeriodo(evento.criadaEm, periodo),
+  );
 
-  if (!temRegistros) {
+  if (
+    usuariosNoPeriodo.length === 0 &&
+    ocorrenciasNoPeriodo.length === 0 &&
+    eventosNoPeriodo.length === 0
+  ) {
     return {
       vazio: true,
       mensagem: "Não há registros no período.",
     };
   }
 
-  throw new Error("Geração de relatório ainda não implementada");
+  const totaisPorTipo = new Map(
+    tiposOcorrenciaRelatorio.map((tipo) => [tipo, 0]),
+  );
+  const totaisPorStatus = new Map(statusRelatorio.map((status) => [status, 0]));
+  const totaisPorArea = new Map(areas.map((area) => [area.id, 0]));
+
+  for (const ocorrencia of ocorrenciasNoPeriodo) {
+    if (totaisPorTipo.has(ocorrencia.tipo)) {
+      totaisPorTipo.set(
+        ocorrencia.tipo,
+        totaisPorTipo.get(ocorrencia.tipo) + 1,
+      );
+    }
+
+    const status =
+      ocorrencia.status === undefined ? "aberta" : ocorrencia.status;
+    totaisPorStatus.set(status, totaisPorStatus.get(status) + 1);
+
+    const area = encontrarArea(ocorrencia, areas);
+    if (area) {
+      totaisPorArea.set(area.id, totaisPorArea.get(area.id) + 1);
+    }
+  }
+
+  const totalPesquisas = eventosNoPeriodo.filter(
+    (evento) => evento.tipo === "pesquisa",
+  ).length;
+  const totalAcessos = eventosNoPeriodo.filter(
+    (evento) => evento.tipo === "acesso",
+  ).length;
+  const usuariosAtivos = new Set(
+    eventosNoPeriodo.map((evento) => evento.usuarioId).filter(Boolean),
+  ).size;
+
+  return {
+    vazio: false,
+    periodo,
+    usuarios: {
+      cadastrados: usuariosNoPeriodo.length,
+      ativos: usuariosAtivos,
+    },
+    pesquisas: totalPesquisas,
+    ocorrencias: {
+      total: ocorrenciasNoPeriodo.length,
+      porTipo: tiposOcorrenciaRelatorio.map((tipo) => ({
+        tipo,
+        total: totaisPorTipo.get(tipo),
+      })),
+      porStatus: statusRelatorio.map((status) => ({
+        status,
+        total: totaisPorStatus.get(status),
+      })),
+    },
+    utilizacao: {
+      acessos: totalAcessos,
+      pesquisas: totalPesquisas,
+    },
+    porRegiao: areas.map((area) => ({
+      regiaoId: area.id,
+      nome: area.nome,
+      total: totaisPorArea.get(area.id),
+    })),
+  };
 }
 
 module.exports = { consultar, gerarRelatorio };
