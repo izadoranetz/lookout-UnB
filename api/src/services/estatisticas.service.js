@@ -2,6 +2,7 @@ const crypto = require("node:crypto");
 const ocorrenciaRepository = require("../repositories/ocorrencias.repository");
 const eventoRepository = require("../repositories/eventos.repository");
 const areaRepository = require("../repositories/areas.repository");
+const usuarioRepository = require("../repositories/usuarios.repository");
 
 const fusoHorario = "America/Sao_Paulo";
 const raioTerraMetros = 6371000;
@@ -288,6 +289,18 @@ async function gerarRelatorio({ usuario, inicio, fim }) {
   }
 
   validarPeriodoRelatorio(inicio, fim, new Date());
+
+  try {
+    await Promise.all([
+      usuarioRepository.listar(),
+      ocorrenciaRepository.listar(),
+      areaRepository.listar(),
+      eventoRepository.listar(),
+    ]);
+  } catch {
+    throw criarErro("Não foi possível gerar o relatório", 500);
+  }
+
   throw new Error("Geração de relatório ainda não implementada");
 }
 
