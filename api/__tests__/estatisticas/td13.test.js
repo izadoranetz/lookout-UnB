@@ -1,9 +1,12 @@
 jest.mock("../../src/repositories/ocorrencias.repository");
 jest.mock("../../src/repositories/eventos.repository");
+jest.mock("../../src/repositories/areas.repository");
 
 const ocorrenciaRepository = require("../../src/repositories/ocorrencias.repository");
 const eventoRepository = require("../../src/repositories/eventos.repository");
+const areaRepository = require("../../src/repositories/areas.repository");
 const estatisticasService = require("../../src/services/estatisticas.service");
+const fixtures = require("../../test-support/fixtures");
 
 describe("TD13 - Consultar estatísticas (UC07, US12)", () => {
   beforeEach(() => {
@@ -73,6 +76,54 @@ describe("TD13 - Consultar estatísticas (UC07, US12)", () => {
       evolucao: [],
     });
     expect(ocorrenciaRepository.listar).toHaveBeenCalledTimes(1);
+    expect(eventoRepository.criar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        usuarioId: "usuario-comum",
+        tipo: "pesquisa",
+        regiaoId: "darcy-ribeiro",
+        criadaEm: "2026-11-29T15:00:00.000Z",
+      }),
+    );
+  });
+
+  it("TD13-R4: com ocorrências -> retorna totais por região e evolução", async () => {
+    ocorrenciaRepository.listar.mockResolvedValue(fixtures.ocorrencias);
+    areaRepository.listar.mockResolvedValue(fixtures.areas);
+
+    const resultado = await estatisticasService.consultar({
+      usuario: { id: "usuario-comum", perfil: "usuario" },
+      regiaoId: "darcy-ribeiro",
+      periodo: "mes",
+    });
+
+    expect(resultado).toMatchObject({
+      vazio: false,
+      regiao: { id: "darcy-ribeiro", nome: "Campus Darcy Ribeiro" },
+      periodo: "mes",
+      porRegiao: [
+        { regiaoId: "darcy-ribeiro", nome: "Campus Darcy Ribeiro", total: 2 },
+        { regiaoId: "gama", nome: "Campus Gama", total: 1 },
+      ],
+    });
+    expect(resultado.evolucao).toHaveLength(31);
+    expect(resultado.evolucao).toContainEqual({
+      data: "2026-10-30",
+      total: 1,
+    });
+    expect(resultado.evolucao).toContainEqual({
+      data: "2026-11-01",
+      total: 0,
+    });
+    expect(resultado.evolucao).toContainEqual({
+      data: "2026-11-27",
+      total: 1,
+    });
+    expect(resultado.evolucao).toContainEqual({
+      data: "2026-11-28",
+      total: 0,
+    });
+    expect(ocorrenciaRepository.listar).toHaveBeenCalledTimes(1);
+    expect(areaRepository.listar).toHaveBeenCalledTimes(1);
     expect(eventoRepository.criar).toHaveBeenCalledWith(
       expect.objectContaining({
         usuarioId: "usuario-comum",
