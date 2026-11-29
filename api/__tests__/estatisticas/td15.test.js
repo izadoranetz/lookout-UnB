@@ -58,4 +58,21 @@ describe("TD15 - Gerar relatório (UC12, US14)", () => {
     expect(eventoRepository.listar).not.toHaveBeenCalled();
     expect(eventoRepository.criar).not.toHaveBeenCalled();
   });
+
+  it("TD15-R3: falha no servidor -> 500 sem expor erro do sistema", async () => {
+    usuarioRepository.listar.mockRejectedValue(new Error("ENOENT"));
+
+    const error = await estatisticasService
+      .gerarRelatorio({
+        usuario: fixtures.usuarios[1],
+        inicio: "2026-11-01",
+        fim: "2026-11-29",
+      })
+      .catch((rejectedError) => rejectedError);
+
+    expect(usuarioRepository.listar).toHaveBeenCalledTimes(1);
+    expect(error).toMatchObject({ statusCode: 500 });
+    expect(error.message).not.toContain("ENOENT");
+    expect(eventoRepository.criar).not.toHaveBeenCalled();
+  });
 });
