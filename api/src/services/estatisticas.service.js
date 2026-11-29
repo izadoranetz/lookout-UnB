@@ -47,6 +47,41 @@ function criarJanela(periodo, agora) {
   return { inicio, fim: agora };
 }
 
+function dataISOValida(data) {
+  if (typeof data !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+    return false;
+  }
+
+  const dataConvertida = new Date(`${data}T00:00:00.000Z`);
+  return (
+    !Number.isNaN(dataConvertida.getTime()) &&
+    dataConvertida.toISOString().slice(0, 10) === data
+  );
+}
+
+function validarPeriodoRelatorio(inicio, fim, agora) {
+  if (inicio === undefined && fim === undefined) {
+    const dataFim = formatarDataLocal(agora);
+    const dataInicio = new Date(`${dataFim}T00:00:00.000Z`);
+    dataInicio.setUTCDate(dataInicio.getUTCDate() - 29);
+
+    return {
+      inicio: dataInicio.toISOString().slice(0, 10),
+      fim: dataFim,
+    };
+  }
+
+  if (
+    !dataISOValida(inicio) ||
+    !dataISOValida(fim) ||
+    inicio > fim
+  ) {
+    throw criarErro("Período inválido", 400);
+  }
+
+  return { inicio, fim };
+}
+
 function criarChavesEvolucao(inicio, fim, periodo) {
   const dataInicio = formatarDataLocal(inicio).split("-").map(Number);
   const dataFim = formatarDataLocal(fim).split("-").map(Number);
@@ -243,7 +278,7 @@ async function consultar({ usuario, regiaoId, periodo }) {
   };
 }
 
-async function gerarRelatorio({ usuario }) {
+async function gerarRelatorio({ usuario, inicio, fim }) {
   if (!usuario) {
     throw criarErro("Usuário não autenticado", 401);
   }
@@ -252,6 +287,7 @@ async function gerarRelatorio({ usuario }) {
     throw criarErro("Acesso restrito ao administrador", 403);
   }
 
+  validarPeriodoRelatorio(inicio, fim, new Date());
   throw new Error("Geração de relatório ainda não implementada");
 }
 
