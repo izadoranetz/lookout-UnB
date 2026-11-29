@@ -2,6 +2,13 @@
 
 Aplicativo mobile desenvolvido com Expo e React Native para registrar ocorrências.
 
+## Documentação do Projeto
+
+### Documentação de requisitos 
+
+### Protótipo
+
+
 ## Requisitos
 
 - Node.js 20 ou superior.
