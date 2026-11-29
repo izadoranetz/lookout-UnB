@@ -243,7 +243,15 @@ async function consultar({ usuario, regiaoId, periodo }) {
   };
 }
 
-async function gerarRelatorio() {
+async function gerarRelatorio({ usuario }) {
+  if (!usuario) {
+    throw criarErro("Usuário não autenticado", 401);
+  }
+
+  if (usuario.perfil !== "administrador") {
+    throw criarErro("Acesso restrito ao administrador", 403);
+  }
+
   throw new Error("Geração de relatório ainda não implementada");
 }
 
