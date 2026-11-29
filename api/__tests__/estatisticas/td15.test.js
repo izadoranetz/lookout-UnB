@@ -35,4 +35,27 @@ describe("TD15 - Gerar relatório (UC12, US14)", () => {
     expect(eventoRepository.listar).not.toHaveBeenCalled();
     expect(eventoRepository.criar).not.toHaveBeenCalled();
   });
+
+  it("TD15-R2: período inválido -> 400 e não consulta repositórios", async () => {
+    const periodosInvalidos = [
+      { inicio: "2026-11-01" },
+      { inicio: "2026-02-30", fim: "2026-03-01" },
+      { inicio: "2026-11-30", fim: "2026-11-29" },
+    ];
+
+    for (const periodo of periodosInvalidos) {
+      await expect(
+        estatisticasService.gerarRelatorio({
+          usuario: fixtures.usuarios[1],
+          ...periodo,
+        }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    }
+
+    expect(usuarioRepository.listar).not.toHaveBeenCalled();
+    expect(ocorrenciaRepository.listar).not.toHaveBeenCalled();
+    expect(areaRepository.listar).not.toHaveBeenCalled();
+    expect(eventoRepository.listar).not.toHaveBeenCalled();
+    expect(eventoRepository.criar).not.toHaveBeenCalled();
+  });
 });
