@@ -99,4 +99,50 @@ describe("TD15 - Gerar relatório (UC12, US14)", () => {
     expect(eventoRepository.listar).toHaveBeenCalledTimes(1);
     expect(eventoRepository.criar).not.toHaveBeenCalled();
   });
+
+  it("TD15-R5: com registros -> retorna relatório completo sem alterar dados", async () => {
+    usuarioRepository.listar.mockResolvedValue(fixtures.usuarios);
+    ocorrenciaRepository.listar.mockResolvedValue(fixtures.ocorrencias);
+    areaRepository.listar.mockResolvedValue(fixtures.areas);
+    eventoRepository.listar.mockResolvedValue(fixtures.eventos);
+
+    await expect(
+      estatisticasService.gerarRelatorio({
+        usuario: fixtures.usuarios[1],
+        inicio: "2026-10-30",
+        fim: "2026-11-29",
+      }),
+    ).resolves.toEqual({
+      vazio: false,
+      periodo: { inicio: "2026-10-30", fim: "2026-11-29" },
+      usuarios: { cadastrados: 1, ativos: 2 },
+      pesquisas: 1,
+      ocorrencias: {
+        total: 5,
+        porTipo: [
+          { tipo: "Iluminação", total: 1 },
+          { tipo: "Infraestrutura", total: 2 },
+          { tipo: "Segurança", total: 1 },
+          { tipo: "Limpeza", total: 1 },
+          { tipo: "Outro", total: 0 },
+        ],
+        porStatus: [
+          { status: "aberta", total: 3 },
+          { status: "em andamento", total: 1 },
+          { status: "resolvido", total: 1 },
+        ],
+      },
+      utilizacao: { acessos: 3, pesquisas: 1 },
+      porRegiao: [
+        { regiaoId: "darcy-ribeiro", nome: "Campus Darcy Ribeiro", total: 2 },
+        { regiaoId: "gama", nome: "Campus Gama", total: 1 },
+      ],
+    });
+
+    expect(usuarioRepository.listar).toHaveBeenCalledTimes(1);
+    expect(ocorrenciaRepository.listar).toHaveBeenCalledTimes(1);
+    expect(areaRepository.listar).toHaveBeenCalledTimes(1);
+    expect(eventoRepository.listar).toHaveBeenCalledTimes(1);
+    expect(eventoRepository.criar).not.toHaveBeenCalled();
+  });
 });
