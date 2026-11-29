@@ -7,6 +7,7 @@ const usuarioRepository = require("../repositories/usuarios.repository");
 const fusoHorario = "America/Sao_Paulo";
 const raioTerraMetros = 6371000;
 const statusContabilizados = new Set(["aberta", "em andamento", "resolvido"]);
+const tiposEventosRelatorio = new Set(["acesso", "pesquisa"]);
 
 function criarErro(mensagem, statusCode) {
   const error = new Error(mensagem);
@@ -81,6 +82,20 @@ function validarPeriodoRelatorio(inicio, fim, agora) {
   }
 
   return { inicio, fim };
+}
+
+function estaNoPeriodo(data, periodo) {
+  if (typeof data !== "string") {
+    return false;
+  }
+
+  const dataConvertida = new Date(data);
+  if (Number.isNaN(dataConvertida.getTime())) {
+    return false;
+  }
+
+  const dataLocal = formatarDataLocal(dataConvertida);
+  return dataLocal >= periodo.inicio && dataLocal <= periodo.fim;
 }
 
 function criarChavesEvolucao(inicio, fim, periodo) {
@@ -288,10 +303,14 @@ async function gerarRelatorio({ usuario, inicio, fim }) {
     throw criarErro("Acesso restrito ao administrador", 403);
   }
 
-  validarPeriodoRelatorio(inicio, fim, new Date());
+  const periodo = validarPeriodoRelatorio(inicio, fim, new Date());
 
+  let usuarios;
+  let ocorrencias;
+  let areas;
+  let eventos;
   try {
-    await Promise.all([
+    [usuarios, ocorrencias, areas, eventos] = await Promise.all([
       usuarioRepository.listar(),
       ocorrenciaRepository.listar(),
       areaRepository.listar(),
@@ -299,6 +318,24 @@ async function gerarRelatorio({ usuario, inicio, fim }) {
     ]);
   } catch {
     throw criarErro("Não foi possível gerar o relatório", 500);
+  }
+
+  const temRegistros =
+    usuarios.some((usuario) => estaNoPeriodo(usuario.criadoEm, periodo)) ||
+    ocorrencias.some((ocorrencia) =>
+      estaNoPeriodo(ocorrencia.criadaEm, periodo),
+    ) ||
+    eventos.some(
+      (evento) =>
+        tiposEventosRelatorio.has(evento.tipo) &&
+        estaNoPeriodo(evento.criadaEm, periodo),
+    );
+
+  if (!temRegistros) {
+    return {
+      vazio: true,
+      mensagem: "Não há registros no período.",
+    };
   }
 
   throw new Error("Geração de relatório ainda não implementada");
