@@ -1,4 +1,5 @@
 import * as Location from "expo-location";
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -13,6 +14,11 @@ import MapView from "react-native-maps";
 
 // vai pro Centro de Brasília se a permissão de localização for negada
 const posicao_padrao = { latitude: -15.7801, longitude: -47.9292 };
+
+type RotaNotificacao =
+  | "/acompanhadas"
+  | "/notificacoes"
+  | "/preferencias-notificacao";
 
 export default function Mapa() {
   const [posicao, setPosicao] = useState<{
@@ -39,6 +45,11 @@ export default function Mapa() {
   function opcaoMenu(nome: string) {
     setMenuAberto(false);
     Alert.alert(nome, "Em breve");
+  }
+
+  function irPara(rota: RotaNotificacao) {
+    setMenuAberto(false);
+    router.push(rota);
   }
 
   if (!posicao) {
@@ -90,6 +101,24 @@ export default function Mapa() {
             >
               <Text style={styles.itemTexto}>Histórico de ocorrências</Text>
             </Pressable>
+            <Pressable
+              style={styles.item}
+              onPress={() => irPara("/acompanhadas")}
+            >
+              <Text style={styles.itemTexto}>Acompanhadas</Text>
+            </Pressable>
+            <Pressable
+              style={styles.item}
+              onPress={() => irPara("/notificacoes")}
+            >
+              <Text style={styles.itemTexto}>Notificações</Text>
+            </Pressable>
+            <Pressable
+              style={styles.item}
+              onPress={() => irPara("/preferencias-notificacao")}
+            >
+              <Text style={styles.itemTexto}>Preferências de notificação</Text>
+            </Pressable>
             <Pressable style={styles.item} onPress={() => opcaoMenu("Sair")}>
               <Text style={[styles.itemTexto, { color: "#e53935" }]}>Sair</Text>
             </Pressable>
@@ -120,7 +149,7 @@ const styles = StyleSheet.create({
   menu: {
     marginTop: 108,
     marginLeft: 16,
-    width: 240,
+    width: 270,
     backgroundColor: "#fff",
     borderRadius: 12,
     paddingVertical: 8,
