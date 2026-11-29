@@ -27,4 +27,21 @@ describe("TD13 - Consultar estatísticas (UC07, US12)", () => {
     expect(ocorrenciaRepository.listar).not.toHaveBeenCalled();
     expect(eventoRepository.criar).not.toHaveBeenCalled();
   });
+
+  it("TD13-R2: servidor indisponível -> 500 sem expor erro do sistema", async () => {
+    ocorrenciaRepository.listar.mockRejectedValue(new Error("ENOENT"));
+
+    const error = await estatisticasService
+      .consultar({
+        usuario: { id: "usuario-comum", perfil: "usuario" },
+        regiaoId: "darcy-ribeiro",
+        periodo: "mes",
+      })
+      .catch((rejectedError) => rejectedError);
+
+    expect(ocorrenciaRepository.listar).toHaveBeenCalledTimes(1);
+    expect(error).toMatchObject({ statusCode: 500 });
+    expect(error.message).not.toContain("ENOENT");
+    expect(eventoRepository.criar).not.toHaveBeenCalled();
+  });
 });
