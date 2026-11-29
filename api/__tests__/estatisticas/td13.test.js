@@ -44,4 +44,42 @@ describe("TD13 - Consultar estatísticas (UC07, US12)", () => {
     expect(error.message).not.toContain("ENOENT");
     expect(eventoRepository.criar).not.toHaveBeenCalled();
   });
+
+  it("TD13-R3: sem ocorrências -> resposta vazia e registra pesquisa", async () => {
+    ocorrenciaRepository.listar.mockResolvedValue([]);
+    eventoRepository.criar.mockRejectedValue(new Error("EACCES"));
+    const logError = jest.spyOn(console, "error").mockImplementation(() => {});
+    let resultado;
+
+    try {
+      resultado = await estatisticasService.consultar({
+        usuario: { id: "usuario-comum", perfil: "usuario" },
+        regiaoId: "darcy-ribeiro",
+        periodo: "mes",
+      });
+
+      expect(logError).toHaveBeenCalledWith(
+        "Falha ao registrar evento de uso",
+        expect.any(Error),
+      );
+    } finally {
+      logError.mockRestore();
+    }
+
+    expect(resultado).toEqual({
+      vazio: true,
+      mensagem: "Não há ocorrências no período.",
+      porRegiao: [],
+      evolucao: [],
+    });
+    expect(ocorrenciaRepository.listar).toHaveBeenCalledTimes(1);
+    expect(eventoRepository.criar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        usuarioId: "usuario-comum",
+        tipo: "pesquisa",
+        regiaoId: "darcy-ribeiro",
+        criadaEm: "2026-11-29T15:00:00.000Z",
+      }),
+    );
+  });
 });
