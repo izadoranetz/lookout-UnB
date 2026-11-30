@@ -127,4 +127,36 @@ describe("POST /usuarios (cadastro de usuário)", () => {
             expect(usuarioRepository.criar).not.toHaveBeenCalled();
         }
     );
+    it("normaliza e-mail (minúsculas, sem espaços) e nome de usuário (sem espaços) antes de gravar", async () => {
+        const response = await request(app)
+            .post("/usuarios")
+            .send({
+                ...dadosValidos,
+                nomeUsuario: "  maria  ",
+                email: "  Maria@UNB.br  ",
+            });
+
+        expect(response.status).toBe(201);
+        expect(response.body).toMatchObject({
+            nomeUsuario: "maria",
+            email: "maria@unb.br",
+        });
+
+        const gravado = usuarioRepository.criar.mock.calls[0][0];
+        expect(gravado.nomeUsuario).toBe("maria");
+        expect(gravado.email).toBe("maria@unb.br");
+    });
+
+    it.each(["JOANA@UNB.BR", "  joana@unb.br  "])(
+        "e-mail repetido com maiúsculas ou espaços (%p) retorna 409",
+        async (email) => {
+            const response = await request(app)
+                .post("/usuarios")
+                .send({ ...dadosValidos, email });
+
+            expect(response.status).toBe(409);
+            expect(response.body.error).toBe("Este e-mail já está em uso");
+            expect(usuarioRepository.criar).not.toHaveBeenCalled();
+        }
+    );
 });
