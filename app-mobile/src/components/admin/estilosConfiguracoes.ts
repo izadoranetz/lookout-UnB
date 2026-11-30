@@ -1,176 +1,56 @@
-
 import { StyleSheet } from "react-native";
+import { cores, espaco, raio, alturas, tipografia, medidas } from "../../theme/admin";
 
-export const cores = {
-  primaria: "#003070",
-  verde: "#007008",
-  perigo: "#C62828",
-  fundo: "#F4F6F8",
-  superficie: "#FFFFFF",
-  texto: "#11181C",
-  textoSecundario: "#5B6770",
-  borda: "#D9DEE3",
-  tinta: "#E8EEF7",
-};
+export { cores };
 
 export const estilos = StyleSheet.create({
-  container: {
-    gap: 16,
-  },
-
-  titulo: {
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: "600",
-    color: cores.texto,
-  },
-
+  container: { gap: espaco.lg },
+  titulo: { ...tipografia.tituloSecao, color: cores.texto },
   card: {
-    backgroundColor: cores.superficie,
-    borderWidth: 1,
-    borderColor: cores.borda,
-    borderRadius: 12,
-    padding: 16,
-    gap: 12,
+    backgroundColor: cores.superficie, borderWidth: medidas.borda,
+    borderColor: cores.borda, borderRadius: raio.campo,
+    padding: espaco.lg, gap: espaco.md,
   },
-
-  nome: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: "600",
-    color: cores.texto,
-  },
-
-  descricao: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: cores.textoSecundario,
-  },
-
-  rotulo: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "600",
-    color: cores.texto,
-  },
-
-  ativo: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: cores.verde,
-  },
-
-  inativo: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: cores.textoSecundario,
-  },
-
+  nome: { ...tipografia.corpo, fontWeight: "600", color: cores.texto },
+  descricao: { ...tipografia.secundario, color: cores.textoSecundario },
+  rotulo: { ...tipografia.rotulo, color: cores.texto },
+  ativo: { ...tipografia.rotulo, color: cores.verde },
+  inativo: { ...tipografia.rotulo, color: cores.textoSecundario },
   formulario: {
-    backgroundColor: cores.superficie,
-    borderWidth: 1,
-    borderColor: cores.borda,
-    borderRadius: 12,
-    padding: 16,
-    gap: 12,
+    backgroundColor: cores.superficie, borderWidth: medidas.borda,
+    borderColor: cores.borda, borderRadius: raio.campo,
+    padding: espaco.xl, gap: espaco.md,
   },
-
   campo: {
-    minHeight: 52,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: cores.borda,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: cores.texto,
-    backgroundColor: cores.superficie,
+    minHeight: alturas.controle, borderRadius: raio.campo,
+    borderWidth: medidas.borda, borderColor: cores.borda,
+    paddingHorizontal: espaco.md, paddingVertical: espaco.md,
+    ...tipografia.corpo, color: cores.texto, backgroundColor: cores.superficie,
   },
-
-  acoes: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-
+  acoes: { flexDirection: "row", flexWrap: "wrap", gap: espaco.sm },
   botao: {
-    minHeight: 52,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    alignItems: "center",
-    justifyContent: "center",
+    minHeight: alturas.controle, borderRadius: raio.campo,
+    paddingHorizontal: espaco.md, paddingVertical: espaco.md,
+    alignItems: "center", justifyContent: "center",
   },
-
-  botaoFlex: {
-    flex: 1,
-  },
-
-  primario: {
-    backgroundColor: cores.primaria,
-  },
-
+  botaoFlex: { flex: 1 },
+  primario: { backgroundColor: cores.primaria },
   secundario: {
-    backgroundColor: cores.superficie,
-    borderWidth: 1,
-    borderColor: cores.primaria,
+    backgroundColor: cores.superficie, borderWidth: medidas.borda, borderColor: cores.primaria,
   },
-
   perigo: {
-    backgroundColor: cores.superficie,
-    borderWidth: 1,
-    borderColor: cores.perigo,
+    backgroundColor: cores.superficie, borderWidth: medidas.borda, borderColor: cores.perigo,
   },
-
-  confirmarPerigo: {
-    backgroundColor: cores.perigo,
-  },
-
-  textoPrimario: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "600",
-    color: cores.superficie,
-  },
-
-  textoSecundario: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "600",
-    color: cores.primaria,
-  },
-
-  textoPerigo: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "600",
-    color: cores.perigo,
-  },
-
-  erro: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: cores.perigo,
-  },
-
-  desabilitado: {
-    opacity: 0.5,
-  },
-
+  confirmarPerigo: { backgroundColor: cores.perigo },
+  textoPrimario: { ...tipografia.rotulo, color: cores.superficie },
+  textoSecundario: { ...tipografia.rotulo, color: cores.primaria },
+  textoPerigo: { ...tipografia.rotulo, color: cores.perigo },
+  erro: { ...tipografia.secundario, color: cores.perigo },
+  desabilitado: { opacity: medidas.opacidadeDesabilitado },
   confirmacao: {
-    backgroundColor: cores.fundo,
-    borderWidth: 1,
-    borderColor: cores.borda,
-    borderRadius: 12,
-    padding: 16,
-    gap: 12,
+    backgroundColor: cores.fundo, borderWidth: medidas.borda,
+    borderColor: cores.borda, borderRadius: raio.campo,
+    padding: espaco.lg, gap: espaco.md,
   },
-
-  vazio: {
-    textAlign: "center",
-    padding: 24,
-    fontSize: 14,
-    lineHeight: 20,
-    color: cores.textoSecundario,
-  },
+  vazio: { ...tipografia.secundario, textAlign: "center", padding: espaco.xl, color: cores.textoSecundario },
 });

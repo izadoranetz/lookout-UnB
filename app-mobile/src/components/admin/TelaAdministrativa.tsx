@@ -1,321 +1,90 @@
-
-import React, {
-  useState,
-  useRef,
-} from "react";
-
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-
+import React, { useState, useRef } from "react";
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import PainelAdministrativo from "./PainelAdministrativo";
+import type { StatusOcorrencia } from "./PainelAdministrativo";
+import { usePainelAdmin } from "../../hooks/admin/usePainelAdmin";
+import { cores, espaco, raio, alturas, tipografia, medidas } from "../../theme/admin";
 
-import type {
-  StatusOcorrencia,
-} from "./PainelAdministrativo";
-
-import {
-  usePainelAdmin,
-} from "../../hooks/admin/usePainelAdmin";
-
-export interface TelaAdministrativaProps {
-  token: string;
-}
-
+export interface TelaAdministrativaProps { token: string; }
 interface AlteracaoPendente {
   id: string;
   descricao: string;
   statusAtual: StatusOcorrencia;
   novoStatus: StatusOcorrencia;
 }
-
-const CORES = {
-  primaria: "#003070",
-  verde: "#007008",
-  fundo: "#F4F6F8",
-  superficie: "#FFFFFF",
-  texto: "#11181C",
-  textoSecundario: "#5B6770",
-  borda: "#D9DEE3",
-  perigo: "#C62828",
-  fundoErro: "#FDECEC",
-};
-
 const ROTULOS: Record<StatusOcorrencia, string> = {
-  aberta: "Aberta",
-  em_andamento: "Em andamento",
-  resolvido: "Resolvida",
+  aberta: "Aberta", em_andamento: "Em andamento", resolvido: "Resolvida",
 };
-
 const STATUS_VISUAL = {
-  aberta: {
-    texto: "#B54708",
-    fundo: "#FEF0C7",
-  },
-
-  em_andamento: {
-    texto: "#003070",
-    fundo: "#DCE6F5",
-  },
-
-  resolvido: {
-    texto: "#007008",
-    fundo: "#DDF1DE",
-  },
+  aberta: cores.status.aberta,
+  em_andamento: cores.status.emAndamento,
+  resolvido: cores.status.resolvido,
 };
 
-export default function TelaAdministrativa({
-  token,
-}: TelaAdministrativaProps) {
-  return (
-    <ConteudoAdministrativo
-      key={token}
-      token={token}
-    />
-  );
+export default function TelaAdministrativa({ token }: TelaAdministrativaProps) {
+  return <ConteudoAdministrativo key={token} token={token} />;
 }
 
-function ConteudoAdministrativo({
-  token,
-}: TelaAdministrativaProps) {
+function ConteudoAdministrativo({ token }: TelaAdministrativaProps) {
   const estado = usePainelAdmin(token);
-
-  const [
-    alteracaoPendente,
-    setAlteracaoPendente,
-  ] = useState<AlteracaoPendente | null>(null);
-
+  const [alteracaoPendente, setAlteracaoPendente] = useState<AlteracaoPendente | null>(null);
   const confirmando = useRef(false);
 
-  function solicitarAlteracao(
-    id: string,
-    novoStatus: StatusOcorrencia
-  ) {
-    if (
-      estado.alterandoId !== null ||
-      confirmando.current
-    ) {
-      return;
-    }
-
-    const ocorrencia =
-      estado.ocorrencias.find(
-        item => item.id === id
-      );
-
-    if (!ocorrencia) {
-      return;
-    }
-
-    setAlteracaoPendente({
-      id,
-      descricao: ocorrencia.descricao,
-      statusAtual: ocorrencia.status,
-      novoStatus,
-    });
+  function solicitarAlteracao(id: string, novoStatus: StatusOcorrencia) {
+    if (estado.alterandoId !== null || confirmando.current) return;
+    const ocorrencia = estado.ocorrencias.find(item => item.id === id);
+    if (!ocorrencia) return;
+    setAlteracaoPendente({ id, descricao: ocorrencia.descricao, statusAtual: ocorrencia.status, novoStatus });
   }
-
-  function cancelarAlteracao() {
-    setAlteracaoPendente(null);
-  }
-
+  function cancelarAlteracao() { setAlteracaoPendente(null); }
   async function confirmarAlteracao() {
-    if (
-      !alteracaoPendente ||
-      estado.alterandoId !== null ||
-      confirmando.current
-    ) {
-      return;
-    }
-
-    const { id, novoStatus } =
-      alteracaoPendente;
-
+    if (!alteracaoPendente || estado.alterandoId !== null || confirmando.current) return;
+    const { id, novoStatus } = alteracaoPendente;
     confirmando.current = true;
-
     setAlteracaoPendente(null);
-
-    try {
-      await estado.onAlterarStatus(
-        id,
-        novoStatus
-      );
-    } finally {
-      confirmando.current = false;
-    }
+    try { await estado.onAlterarStatus(id, novoStatus); }
+    finally { confirmando.current = false; }
   }
 
   return (
     <View style={styles.container}>
       {estado.erroAlteracao && (
-        <View
-          style={styles.avisoErro}
-          accessibilityRole="alert"
-        >
-          <Text style={styles.textoErro}>
-            {estado.erroAlteracao}
-          </Text>
+        <View style={styles.avisoErro} accessibilityRole="alert">
+          <Text style={styles.textoErro}>{estado.erroAlteracao}</Text>
         </View>
       )}
-
       {estado.alterandoId !== null && (
         <View style={styles.avisoCarregamento}>
-          <ActivityIndicator
-            size="small"
-            color={CORES.primaria}
-          />
-
-          <Text style={styles.textoCarregamento}>
-            Atualizando ocorrência...
-          </Text>
+          <ActivityIndicator size="small" color={cores.primaria} />
+          <Text style={styles.textoCarregamento}>Atualizando ocorrência...</Text>
         </View>
       )}
-
       <PainelAdministrativo
-        ocorrencias={estado.ocorrencias}
-        contagem={estado.contagem}
-        filtro={estado.filtro}
-        carregando={estado.carregando}
-        erro={estado.erro}
-        onFiltrar={estado.onFiltrar}
-        onRecarregar={estado.onRecarregar}
-        onAlterarStatus={solicitarAlteracao}
+        ocorrencias={estado.ocorrencias} contagem={estado.contagem} filtro={estado.filtro}
+        carregando={estado.carregando} erro={estado.erro} onFiltrar={estado.onFiltrar}
+        onRecarregar={estado.onRecarregar} onAlterarStatus={solicitarAlteracao}
       />
-
-      <Modal
-        visible={alteracaoPendente !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={cancelarAlteracao}
-      >
+      <Modal visible={alteracaoPendente !== null} transparent animationType="fade" onRequestClose={cancelarAlteracao}>
         {alteracaoPendente && (
           <View style={styles.sobreposicao}>
-            <View
-              style={styles.dialogo}
-              accessibilityViewIsModal
-            >
-              <Text
-                style={styles.titulo}
-                accessibilityRole="header"
-              >
-                Confirmar alteração de status
-              </Text>
-
-              <Text style={styles.mensagem}>
-                Deseja realmente alterar o status
-                desta ocorrência?
-              </Text>
-
+            <View style={styles.dialogo} accessibilityViewIsModal>
+              <Text style={styles.titulo} accessibilityRole="header">Confirmar alteração de status</Text>
+              <Text style={styles.mensagem}>Deseja realmente alterar o status desta ocorrência?</Text>
               <View style={styles.resumo}>
-                <Text style={styles.descricao}>
-                  {alteracaoPendente.descricao}
-                </Text>
-
+                <Text style={styles.descricao}>{alteracaoPendente.descricao}</Text>
                 <View style={styles.transicao}>
-                  <View
-                    style={[
-                      styles.selo,
-                      {
-                        backgroundColor:
-                          STATUS_VISUAL[
-                            alteracaoPendente.statusAtual
-                          ].fundo,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.textoSelo,
-                        {
-                          color:
-                            STATUS_VISUAL[
-                              alteracaoPendente.statusAtual
-                            ].texto,
-                        },
-                      ]}
-                    >
-                      {
-                        ROTULOS[
-                          alteracaoPendente.statusAtual
-                        ]
-                      }
-                    </Text>
-                  </View>
-
-                  <Text style={styles.seta}>
-                    →
-                  </Text>
-
-                  <View
-                    style={[
-                      styles.selo,
-                      {
-                        backgroundColor:
-                          STATUS_VISUAL[
-                            alteracaoPendente.novoStatus
-                          ].fundo,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.textoSelo,
-                        {
-                          color:
-                            STATUS_VISUAL[
-                              alteracaoPendente.novoStatus
-                            ].texto,
-                        },
-                      ]}
-                    >
-                      {
-                        ROTULOS[
-                          alteracaoPendente.novoStatus
-                        ]
-                      }
-                    </Text>
-                  </View>
+                  <Selo status={alteracaoPendente.statusAtual} />
+                  <Text style={styles.seta}>→</Text>
+                  <Selo status={alteracaoPendente.novoStatus} />
                 </View>
               </View>
-
-              <Text style={styles.observacao}>
-                Essa alteração não poderá ser revertida.
-              </Text>
-
+              <Text style={styles.observacao}>Essa alteração não poderá ser revertida.</Text>
               <View style={styles.botoes}>
-                <Pressable
-                  testID="cancelar-alteracao"
-                  accessibilityRole="button"
-                  onPress={cancelarAlteracao}
-                  style={[
-                    styles.botao,
-                    styles.botaoCancelar,
-                  ]}
-                >
-                  <Text style={styles.textoCancelar}>
-                    Cancelar
-                  </Text>
+                <Pressable testID="cancelar-alteracao" accessibilityRole="button" onPress={cancelarAlteracao} style={[styles.botao, styles.botaoCancelar]}>
+                  <Text style={styles.textoCancelar}>Cancelar</Text>
                 </Pressable>
-
-                <Pressable
-                  testID="confirmar-alteracao"
-                  accessibilityRole="button"
-                  onPress={() => {
-                    void confirmarAlteracao();
-                  }}
-                  style={[
-                    styles.botao,
-                    styles.botaoConfirmar,
-                  ]}
-                >
-                  <Text style={styles.textoConfirmar}>
-                    Confirmar
-                  </Text>
+                <Pressable testID="confirmar-alteracao" accessibilityRole="button" onPress={() => { void confirmarAlteracao(); }} style={[styles.botao, styles.botaoConfirmar]}>
+                  <Text style={styles.textoConfirmar}>Confirmar</Text>
                 </Pressable>
               </View>
             </View>
@@ -326,150 +95,38 @@ function ConteudoAdministrativo({
   );
 }
 
+function Selo({ status }: { status: StatusOcorrencia }) {
+  const visual = STATUS_VISUAL[status];
+  return (
+    <View style={[styles.selo, { backgroundColor: visual.fundo }]}>
+      <View style={[styles.ponto, { backgroundColor: visual.texto }]} />
+      <Text style={[styles.textoSelo, { color: visual.texto }]}>{ROTULOS[status]}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: CORES.fundo,
-  },
-
-  avisoErro: {
-    backgroundColor: CORES.fundoErro,
-    borderWidth: 1,
-    borderColor: CORES.perigo,
-    borderRadius: 12,
-    padding: 12,
-    marginHorizontal: 16,
-    marginTop: 16,
-  },
-
-  textoErro: {
-    color: CORES.perigo,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-
-  avisoCarregamento: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    padding: 12,
-  },
-
-  textoCarregamento: {
-    color: CORES.primaria,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-
-  sobreposicao: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
-
-  dialogo: {
-    width: "100%",
-    maxWidth: 440,
-    backgroundColor: CORES.superficie,
-    borderRadius: 20,
-    padding: 24,
-    gap: 16,
-  },
-
-  titulo: {
-    color: CORES.texto,
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: "600",
-  },
-
-  mensagem: {
-    color: CORES.textoSecundario,
-    fontSize: 16,
-    lineHeight: 24,
-  },
-
-  resumo: {
-    backgroundColor: CORES.fundo,
-    borderRadius: 12,
-    padding: 16,
-    gap: 12,
-  },
-
-  descricao: {
-    color: CORES.texto,
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: "600",
-  },
-
-  transicao: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-
-  selo: {
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-
-  textoSelo: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "600",
-  },
-
-  seta: {
-    fontSize: 20,
-    color: CORES.textoSecundario,
-  },
-
-  observacao: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: CORES.textoSecundario,
-  },
-
-  botoes: {
-    flexDirection: "row",
-    gap: 12,
-  },
-
-  botao: {
-    flex: 1,
-    minHeight: 52,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 12,
-  },
-
-  botaoCancelar: {
-    borderWidth: 1,
-    borderColor: CORES.primaria,
-    backgroundColor: CORES.superficie,
-  },
-
-  botaoConfirmar: {
-    backgroundColor: CORES.primaria,
-  },
-
-  textoCancelar: {
-    color: CORES.primaria,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-
-  textoConfirmar: {
-    color: CORES.superficie,
-    fontSize: 14,
-    fontWeight: "600",
-  },
+  container: { flex: 1, backgroundColor: cores.fundo },
+  avisoErro: { backgroundColor: cores.perigoFundo, borderWidth: medidas.borda, borderColor: cores.perigo, borderRadius: raio.campo, padding: espaco.md, marginHorizontal: espaco.lg, marginTop: espaco.lg },
+  textoErro: { ...tipografia.secundario, color: cores.perigo },
+  avisoCarregamento: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: espaco.sm, padding: espaco.md },
+  textoCarregamento: { ...tipografia.secundario, color: cores.primaria },
+  sobreposicao: { flex: 1, backgroundColor: cores.sobreposicao, justifyContent: "center", alignItems: "center", padding: espaco.xl },
+  dialogo: { width: "100%", maxWidth: medidas.dialogoLargura, backgroundColor: cores.superficie, borderRadius: medidas.dialogoRaio, padding: espaco.xl, gap: espaco.lg },
+  titulo: { ...tipografia.tituloSecao, color: cores.texto },
+  mensagem: { ...tipografia.corpo, color: cores.textoSecundario },
+  resumo: { backgroundColor: cores.fundo, borderRadius: raio.campo, padding: espaco.lg, gap: espaco.md },
+  descricao: { ...tipografia.corpo, fontWeight: "600", color: cores.texto },
+  transicao: { flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: espaco.sm },
+  selo: { minHeight: medidas.seloStatus, borderRadius: raio.selo, paddingHorizontal: espaco.sm, paddingVertical: espaco.xs, flexDirection: "row", alignItems: "center", gap: espaco.xs },
+  ponto: { width: medidas.pontoStatus, height: medidas.pontoStatus, borderRadius: raio.pilula },
+  textoSelo: { ...tipografia.dica },
+  seta: { ...tipografia.tituloSecao, color: cores.textoSecundario },
+  observacao: { ...tipografia.secundario, color: cores.textoSecundario },
+  botoes: { flexDirection: "row", gap: espaco.md },
+  botao: { flex: 1, minHeight: alturas.controle, borderRadius: raio.campo, alignItems: "center", justifyContent: "center", padding: espaco.md },
+  botaoCancelar: { backgroundColor: cores.superficie },
+  botaoConfirmar: { backgroundColor: cores.primaria },
+  textoCancelar: { ...tipografia.rotulo, color: cores.primaria },
+  textoConfirmar: { ...tipografia.rotulo, color: cores.superficie },
 });
