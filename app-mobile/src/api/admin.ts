@@ -1,4 +1,6 @@
 
+import { obterUrlApi } from "./url";
+
 import type {
   ContagemStatus,
   OcorrenciaAdmin,
@@ -26,17 +28,125 @@ export class ErroApiAdmin extends Error {
   }
 }
 
+async function requisitarAdmin<T>(
+  rota: string,
+  token: string,
+  metodo: string = "GET",
+  dados?: unknown
+): Promise<T> {
+  if (!token.trim()) {
+    throw new ErroApiAdmin(
+      "Sessão inválida ou expirada.",
+      401
+    );
+  }
+
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    Authorization: `Bearer ${token}`,
+  };
+
+  const opcoes: RequestInit = {
+    method: metodo,
+    headers,
+  };
+
+  if (dados !== undefined) {
+    headers["Content-Type"] = "application/json";
+    opcoes.body = JSON.stringify(dados);
+  }
+
+  let resposta: Response;
+
+  try {
+    resposta = await fetch(
+      `${obterUrlApi()}${rota}`,
+      opcoes
+    );
+  } catch {
+    throw new ErroApiAdmin(
+      "Não foi possível conectar ao servidor."
+    );
+  }
+
+  if (resposta.status === 401) {
+    throw new ErroApiAdmin(
+      "Sessão inválida ou expirada.",
+      401
+    );
+  }
+
+  if (resposta.status === 403) {
+    throw new ErroApiAdmin(
+      "Acesso negado.",
+      403
+    );
+  }
+
+  if (resposta.status >= 500) {
+    throw new ErroApiAdmin(
+      "Erro interno do servidor.",
+      resposta.status
+    );
+  }
+
+  if (!resposta.ok) {
+    let mensagem =
+      "Não foi possível realizar a operação.";
+
+    try {
+      const corpo = await resposta.json();
+
+      if (
+        typeof corpo?.erro === "string" &&
+        corpo.erro.trim()
+      ) {
+        mensagem = corpo.erro;
+      }
+    } catch {
+      // Mantém a mensagem padrão.
+    }
+
+    throw new ErroApiAdmin(
+      mensagem,
+      resposta.status
+    );
+  }
+
+  try {
+    return await resposta.json() as T;
+  } catch {
+    throw new ErroApiAdmin(
+      "Resposta inválida do servidor.",
+      resposta.status
+    );
+  }
+}
+
 export async function consultarPainelAdmin(
-  _token: string,
-  _filtro: FiltroStatus = "todos"
+  token: string,
+  filtro: FiltroStatus = "todos"
 ): Promise<RespostaPainelAdmin> {
-  throw new Error("Não implementado");
+  const parametros =
+    filtro === "todos"
+      ? ""
+      : `?status=${encodeURIComponent(filtro)}`;
+
+  return requisitarAdmin<RespostaPainelAdmin>(
+    `/admin/dashboard${parametros}`,
+    token
+  );
 }
 
 export async function atualizarStatusAdmin(
-  _token: string,
-  _id: string,
-  _status: StatusOcorrencia
+  token: string,
+  id: string,
+  status: StatusOcorrencia
 ): Promise<RespostaAlteracaoStatus> {
-  throw new Error("Não implementado");
+  return requisitarAdmin<RespostaAlteracaoStatus>(
+    `/admin/ocorrencias/${encodeURIComponent(id)}/status`,
+    token,
+    "PATCH",
+    { status }
+  );
 }
