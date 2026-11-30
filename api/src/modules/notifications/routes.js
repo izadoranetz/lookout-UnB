@@ -53,7 +53,7 @@ function createNotificationsRouter({ followService, preferencesService, tokenSer
     res.json({ notifications: await notificationService.listForUser(req.userId) });
   });
 
-  // eslint-disable-next-line no-unused-vars
+   
   router.use((err, _req, res, _next) => {
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
     console.error(err);

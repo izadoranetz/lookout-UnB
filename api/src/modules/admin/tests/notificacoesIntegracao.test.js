@@ -153,7 +153,7 @@ describe("Integração de ocorrências e notificações", () => {
         "oc-1"
       )
     ).rejects.toMatchObject({
-      statusCode: 404,
+      status: 404,
     });
   });
 

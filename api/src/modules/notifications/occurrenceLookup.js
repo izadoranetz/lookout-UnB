@@ -1,20 +1,46 @@
-const fs = require("fs");
-const path = require("path");
 
-const OCCURRENCES_FILE = path.join(__dirname, "../../../data/occurrences.json");
+const ocorrenciaRepository =
+  require("../../repositories/ocorrencias.repository");
 
 /**
- * PROVISÓRIO: lê a ocorrência do arquivo api/data/occurrences.json (lista de objetos com `id`).
- * TROCAR por uma chamada ao módulo de ocorrências (Pessoa 2) quando ele existir.
- * Formato esperado: { id, type, status, lat, lng, userId, deleted? }
+ * Consulta a base compartilhada de ocorrências
+ * e adapta os campos para o módulo de notificações.
  */
-async function getOccurrence(id) {
-  try {
-    const list = JSON.parse(fs.readFileSync(OCCURRENCES_FILE, "utf8"));
-    return list.find((o) => String(o.id) === String(id)) || null;
-  } catch {
-    return null;
-  }
+function createOccurrenceLookup(repositorio) {
+  return async function getOccurrence(id) {
+    const ocorrencias =
+      await repositorio.listar();
+
+    const ocorrencia = ocorrencias.find(
+      item => String(item.id) === String(id)
+    );
+
+    if (!ocorrencia) {
+      return null;
+    }
+
+    return {
+      ...ocorrencia,
+
+      type: ocorrencia.tipo,
+
+      lat: ocorrencia.latitude,
+      lng: ocorrencia.longitude,
+
+      deleted: Boolean(
+        ocorrencia.deleted ||
+        ocorrencia.excluida
+      ),
+    };
+  };
 }
 
-module.exports = { getOccurrence };
+const getOccurrence =
+  createOccurrenceLookup(
+    ocorrenciaRepository
+  );
+
+module.exports = {
+  getOccurrence,
+  createOccurrenceLookup,
+};
