@@ -1,4 +1,5 @@
 import * as Location from "expo-location";
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -44,6 +45,11 @@ function obterUrlApi() {
   }
   return "http://localhost:3000";
 }
+
+type RotaNotificacao =
+  | "/acompanhadas"
+  | "/notificacoes"
+  | "/preferencias-notificacao";
 
 export default function Mapa() {
   const [posicao, setPosicao] = useState<{
@@ -163,6 +169,9 @@ export default function Mapa() {
     } finally {
       setSalvando(false);
     }
+  function irPara(rota: RotaNotificacao) {
+    setMenuAberto(false);
+    router.push(rota);
   }
 
   if (!posicao) {
@@ -235,6 +244,24 @@ export default function Mapa() {
               onPress={() => opcaoMenu("Histórico de ocorrências")}
             >
               <Text style={styles.itemTexto}>Histórico de ocorrências</Text>
+            </Pressable>
+            <Pressable
+              style={styles.item}
+              onPress={() => irPara("/acompanhadas")}
+            >
+              <Text style={styles.itemTexto}>Acompanhadas</Text>
+            </Pressable>
+            <Pressable
+              style={styles.item}
+              onPress={() => irPara("/notificacoes")}
+            >
+              <Text style={styles.itemTexto}>Notificações</Text>
+            </Pressable>
+            <Pressable
+              style={styles.item}
+              onPress={() => irPara("/preferencias-notificacao")}
+            >
+              <Text style={styles.itemTexto}>Preferências de notificação</Text>
             </Pressable>
             <Pressable style={styles.item} onPress={() => opcaoMenu("Sair")}>
               <Text style={[styles.itemTexto, { color: "#e53935" }]}>Sair</Text>
@@ -414,7 +441,7 @@ const styles = StyleSheet.create({
   menu: {
     marginTop: 108,
     marginLeft: 16,
-    width: 240,
+    width: 270,
     backgroundColor: "#fff",
     borderRadius: 12,
     paddingVertical: 8,
