@@ -1,21 +1,36 @@
-const ocorrenciaService = require("../services/ocorrencias.service");
+
+const ocorrenciaService = require(
+  "../services/ocorrencias.service"
+);
 
 async function criar(request, response) {
   try {
-    const ocorrencia = await ocorrenciaService.criar(request.body);
+    const ocorrencia = await ocorrenciaService.criar(
+      request.body,
+      request.user?.nomeUsuario ?? null,
+      request.user?.id ?? null
+    );
+
     response.status(201).json(ocorrencia);
   } catch (error) {
     const status = error.statusCode || 500;
-    response.status(status).json({ error: error.message });
+
+    response.status(status).json({
+      error: error.message,
+    });
   }
 }
 
 async function listar(_request, response) {
   try {
-    const ocorrencias = await ocorrenciaService.listar();
+    const ocorrencias =
+      await ocorrenciaService.listar();
+
     response.json(ocorrencias);
   } catch (error) {
-    response.status(500).json({ error: error.message });
+    response.status(500).json({
+      error: error.message,
+    });
   }
 }
 

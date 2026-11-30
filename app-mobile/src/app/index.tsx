@@ -231,6 +231,7 @@ export default function Mapa() {
               <Text style={styles.itemTexto}>Estatísticas</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               style={styles.item}
               onPress={() => opcaoMenu("Histórico de ocorrências")}
             >

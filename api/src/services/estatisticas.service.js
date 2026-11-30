@@ -100,11 +100,19 @@ function estaNoPeriodo(data, periodo) {
   return dataLocal >= periodo.inicio && dataLocal <= periodo.fim;
 }
 
+function normalizarStatusRelatorio(status) {
+  if (status === undefined) return "aberta";
+  if (status === "em_andamento") return "em andamento";
+  return status;
+}
+
 function ocorrenciaContabilizavel(ocorrencia) {
-  const status =
-    ocorrencia.status === undefined ? "aberta" : ocorrencia.status;
+  const status = normalizarStatusRelatorio(ocorrencia.status);
+
   return (
-    ocorrencia.excluida !== true && statusContabilizados.has(status)
+    ocorrencia.excluida !== true &&
+    ocorrencia.deleted !== true &&
+    statusContabilizados.has(status)
   );
 }
 
@@ -367,8 +375,7 @@ async function gerarRelatorio({ usuario, inicio, fim }) {
       );
     }
 
-    const status =
-      ocorrencia.status === undefined ? "aberta" : ocorrencia.status;
+    const status = normalizarStatusRelatorio(ocorrencia.status);
     totaisPorStatus.set(status, totaisPorStatus.get(status) + 1);
 
     const area = encontrarArea(ocorrencia, areas);
