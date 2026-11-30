@@ -13,18 +13,31 @@ import {
   ErroTecnicoError,
   NaoAutenticadoError,
 } from "../../api/estatisticas";
+import type {
+  PeriodoEstatisticas,
+  RespostaEstatisticas,
+} from "../../api/estatisticas";
 import ControleSegmentado from "../../components/ControleSegmentado";
 import EstadoLista from "../../components/EstadoLista";
+import GraficoBarras from "../../components/estatisticas/GraficoBarras";
 import { cores, espaco } from "../../theme/tokens";
 
 const ROTA_LOGIN = "/entrar" as Href;
 const PERIODOS = ["Semana", "Mês", "Ano"] as const;
+const ROTULOS_PERIODOS: Record<PeriodoEstatisticas, string> = {
+  semana: "Últimos 7 dias",
+  mes: "Últimos 30 dias",
+  ano: "Últimos 12 meses",
+};
+
+type DadosEstatisticas = Extract<RespostaEstatisticas, { vazio: false }>;
 
 export default function PorRegiao() {
   const router = useRouter();
   const [carregando, setCarregando] = useState(true);
   const [mensagemErro, setMensagemErro] = useState<string | null>(null);
   const [mensagemVazia, setMensagemVazia] = useState<string | null>(null);
+  const [dados, setDados] = useState<DadosEstatisticas | null>(null);
   const [periodoSelecionado, setPeriodoSelecionado] = useState("Mês");
   const [tentativa, setTentativa] = useState(0);
 
@@ -34,12 +47,15 @@ export default function PorRegiao() {
     setCarregando(true);
     setMensagemErro(null);
     setMensagemVazia(null);
+    setDados(null);
 
     consultarEstatisticas({ periodo: "mes" })
       .then((resposta) => {
         if (montado) {
           if (resposta.vazio) {
             setMensagemVazia(resposta.mensagem);
+          } else {
+            setDados(resposta);
           }
           setCarregando(false);
         }
@@ -105,6 +121,23 @@ export default function PorRegiao() {
         {mensagemVazia !== null && (
           <EstadoLista estado="vazio" mensagem={mensagemVazia} />
         )}
+        {dados !== null && (
+          <View style={estilos.resultados}>
+            <Text style={estilos.tituloGrafico}>Ocorrências por região</Text>
+            <Text style={estilos.subtitulo}>
+              {ROTULOS_PERIODOS[dados.periodo]} ·{" "}
+              {dados.porRegiao.reduce(
+                (total, regiao) => total + regiao.total,
+                0,
+              )}{" "}
+              no total
+            </Text>
+            <GraficoBarras
+              regioes={dados.porRegiao}
+              regiaoIdSelecionada={dados.regiao.id}
+            />
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -143,5 +176,23 @@ const estilos = StyleSheet.create({
   seletor: {
     paddingHorizontal: espaco.lg,
     paddingTop: espaco.md,
+  },
+  resultados: {
+    paddingHorizontal: espaco.lg,
+    paddingTop: espaco.xl,
+    paddingBottom: espaco.xl,
+  },
+  tituloGrafico: {
+    color: cores.texto,
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: "600",
+  },
+  subtitulo: {
+    color: cores.textoSecundario,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: espaco.xs,
+    marginBottom: espaco.lg,
   },
 });
