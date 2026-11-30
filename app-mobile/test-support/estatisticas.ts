@@ -1,34 +1,18 @@
-type PeriodoEstatisticas = "semana" | "mes" | "ano";
+import type {
+  EstatisticaRegiao,
+  PeriodoEstatisticas,
+  PontoEvolucao,
+  RespostaEstatisticas,
+} from "../src/api/estatisticas";
 
-type PontoEvolucao = {
-  data: string;
-  total: number;
-};
-
-type EstatisticaRegiao = {
-  regiaoId: string;
-  nome: string;
-  total: number;
-};
-
-type RespostaEstatisticasVazia = {
-  vazio: true;
-  mensagem: string;
-  porRegiao: [];
-  evolucao: [];
-};
-
-type RespostaEstatisticasCompleta = {
-  vazio: false;
-  regiao: { id: string; nome: string };
-  periodo: PeriodoEstatisticas;
-  porRegiao: EstatisticaRegiao[];
-  evolucao: PontoEvolucao[];
-};
-
-export type RespostaEstatisticas =
-  | RespostaEstatisticasVazia
-  | RespostaEstatisticasCompleta;
+type RespostaEstatisticasCompleta = Extract<
+  RespostaEstatisticas,
+  { vazio: false }
+>;
+type RespostaEstatisticasVazia = Extract<
+  RespostaEstatisticas,
+  { vazio: true }
+>;
 
 const dataAtual = new Date(Date.UTC(2026, 10, 29));
 const totalRegiaoSelecionada = 24;

@@ -1,7 +1,39 @@
 import { obterUrlApi } from "./url";
 
+export type PeriodoEstatisticas = "semana" | "mes" | "ano";
+
+export type PontoEvolucao = {
+  data: string;
+  total: number;
+};
+
+export type EstatisticaRegiao = {
+  regiaoId: string;
+  nome: string;
+  total: number;
+};
+
+type RespostaEstatisticasVazia = {
+  vazio: true;
+  mensagem: string;
+  porRegiao: [];
+  evolucao: [];
+};
+
+type RespostaEstatisticasCompleta = {
+  vazio: false;
+  regiao: { id: string; nome: string };
+  periodo: PeriodoEstatisticas;
+  porRegiao: EstatisticaRegiao[];
+  evolucao: PontoEvolucao[];
+};
+
+export type RespostaEstatisticas =
+  | RespostaEstatisticasVazia
+  | RespostaEstatisticasCompleta;
+
 type ParametrosConsulta = {
-  periodo: "semana" | "mes" | "ano";
+  periodo: PeriodoEstatisticas;
   regiaoId?: string;
 };
 
@@ -22,7 +54,7 @@ export class ErroTecnicoError extends Error {
 export async function consultarEstatisticas({
   periodo,
   regiaoId,
-}: ParametrosConsulta): Promise<Response> {
+}: ParametrosConsulta): Promise<RespostaEstatisticas> {
   const parametros = [`periodo=${encodeURIComponent(periodo)}`];
   if (regiaoId) {
     parametros.push(`regiaoId=${encodeURIComponent(regiaoId)}`);
@@ -44,5 +76,5 @@ export async function consultarEstatisticas({
     throw new ErroTecnicoError();
   }
 
-  return response;
+  return response.json();
 }

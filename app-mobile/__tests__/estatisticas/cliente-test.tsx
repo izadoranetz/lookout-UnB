@@ -1,4 +1,8 @@
 import { consultarEstatisticas } from "../../src/api/estatisticas";
+import {
+  estatisticasMes,
+  estatisticasVazias,
+} from "../../test-support/estatisticas";
 
 describe("Cliente de estatísticas", () => {
   const urlApiOriginal = process.env.EXPO_PUBLIC_API_URL;
@@ -73,5 +77,27 @@ describe("Cliente de estatísticas", () => {
       status: "rejected",
       reason: { name: "ErroTecnicoError" },
     });
+  });
+
+  it("TD13-R3/R4 (cliente): devolve respostas vazia e completa sem alterar o JSON", async () => {
+    process.env.EXPO_PUBLIC_API_URL = "https://api.lookout.test";
+    jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => estatisticasVazias,
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => estatisticasMes,
+      } as Response);
+
+    const respostaVazia = await consultarEstatisticas({ periodo: "mes" });
+    const respostaCompleta = await consultarEstatisticas({ periodo: "mes" });
+
+    expect(respostaVazia).toEqual(estatisticasVazias);
+    expect(respostaCompleta).toEqual(estatisticasMes);
   });
 });
