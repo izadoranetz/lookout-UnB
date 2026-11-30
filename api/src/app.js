@@ -9,7 +9,15 @@ const YAML = require("yaml");
 const ocorrenciaRoutes = require("./routes/ocorrencias.routes");
 const estatisticasRoutes = require("./routes/estatisticas.routes");
 
-const app = express();
+const ocorrenciaRepository = require(
+  "./repositories/ocorrencias.repository"
+);
+
+const { criarModuloAdmin } = require(
+  "./modules/admin/adminModule"
+);
+
+const notificacoes = require("./modules/notifications");
 
 const openApiSpec = YAML.parse(
   fs.readFileSync(
@@ -18,29 +26,101 @@ const openApiSpec = YAML.parse(
   )
 );
 
-app.use(cors());
-app.use(express.json());
+function bloquearSemLogin(_request, response) {
+  return response.status(401).json({
+    error: "Não autenticado",
+  });
+}
 
-// Documentação da API
-app.get("/api-docs.json", (_request, response) => {
-  response.json(openApiSpec);
-});
+function exigirUsuario(request, response, next) {
+  if (!request.user?.id) {
+    return bloquearSemLogin(request, response);
+  }
 
-app.use(
-  "/api-docs",
-  swaggerUi.serve,
-  swaggerUi.setup(openApiSpec)
-);
+  // Compatibilidade com o módulo de estatísticas.
+  request.usuario = request.user;
 
-// Verificação de disponibilidade
-app.get("/health", (_request, response) => {
-  response.json({ status: "ok" });
-});
+  next();
+}
 
-// Rotas de ocorrências
-app.use("/ocorrencias", ocorrenciaRoutes);
+function criarApp({ autenticar } = {}) {
+  if (
+    autenticar !== undefined &&
+    typeof autenticar !== "function"
+  ) {
+    throw new TypeError(
+      "Middleware de autenticação inválido"
+    );
+  }
 
-// Rotas de estatísticas
-app.use(estatisticasRoutes);
+  const app = express();
+
+  const autenticacao = express.Router();
+
+  autenticacao.use(
+    autenticar || bloquearSemLogin,
+    exigirUsuario
+  );
+
+  app.use(cors());
+  app.use(express.json());
+
+  // Documentação da API.
+  app.get("/api-docs.json", (_request, response) => {
+    response.json(openApiSpec);
+  });
+
+  app.use(
+    "/api-docs",
+    swaggerUi.serve,
+    swaggerUi.setup(openApiSpec)
+  );
+
+  // Verificação de disponibilidade.
+  app.get("/health", (_request, response) => {
+    response.json({ status: "ok" });
+  });
+
+  // Quando o login estiver integrado, os módulos
+  // existentes também receberão a sessão autenticada.
+  if (autenticar) {
+    app.use("/ocorrencias", autenticacao);
+    app.use("/estatisticas", autenticacao);
+    app.use("/admin/relatorio", autenticacao);
+  }
+
+  // Rotas de ocorrências.
+  app.use("/ocorrencias", ocorrenciaRoutes);
+
+  // Rotas de estatísticas e relatório.
+  app.use(estatisticasRoutes);
+
+  // Rotas administrativas.
+  if (autenticar) {
+    const admin = criarModuloAdmin({
+      repositorioOcorrencias: ocorrenciaRepository,
+      notificar: notificacoes.notifyStatusChange,
+      autenticar: autenticacao,
+    });
+
+    app.use("/admin", admin.router);
+  } else {
+    app.use("/admin", bloquearSemLogin);
+  }
+
+  // Protege as notificações antes que suas rotas
+  // possam consultar o cabeçalho provisório x-user-id.
+  app.use(
+    ["/me", "/occurrences"],
+    autenticacao
+  );
+
+  app.use(notificacoes.router);
+
+  return app;
+}
+
+const app = criarApp();
 
 module.exports = app;
+module.exports.criarApp = criarApp;
