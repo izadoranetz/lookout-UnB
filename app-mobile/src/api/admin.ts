@@ -28,7 +28,7 @@ export class ErroApiAdmin extends Error {
   }
 }
 
-async function requisitarAdmin<T>(
+export async function requisitarAdmin<T>(
   rota: string,
   token: string,
   metodo: string = "GET",

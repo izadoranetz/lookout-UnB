@@ -1,4 +1,6 @@
 
+import { requisitarAdmin } from "./admin";
+
 export interface TipoOcorrenciaAdmin {
   id: string;
   nome: string;
@@ -25,58 +27,96 @@ export interface DadosAreaAdmin {
   raioMetros: number;
 }
 
+// Tipos de ocorrência
+
 export async function listarTiposAdmin(
-  _token: string
+  token: string
 ): Promise<TipoOcorrenciaAdmin[]> {
-  throw new Error("Não implementado");
+  return requisitarAdmin<TipoOcorrenciaAdmin[]>(
+    "/admin/tipos",
+    token
+  );
 }
 
 export async function criarTipoAdmin(
-  _token: string,
-  _dados: DadosTipoAdmin
+  token: string,
+  dados: DadosTipoAdmin
 ): Promise<TipoOcorrenciaAdmin> {
-  throw new Error("Não implementado");
+  return requisitarAdmin<TipoOcorrenciaAdmin>(
+    "/admin/tipos",
+    token,
+    "POST",
+    dados
+  );
 }
 
 export async function editarTipoAdmin(
-  _token: string,
-  _id: string,
-  _dados: DadosTipoAdmin
+  token: string,
+  id: string,
+  dados: DadosTipoAdmin
 ): Promise<TipoOcorrenciaAdmin> {
-  throw new Error("Não implementado");
+  return requisitarAdmin<TipoOcorrenciaAdmin>(
+    `/admin/tipos/${encodeURIComponent(id)}`,
+    token,
+    "PATCH",
+    dados
+  );
 }
 
 export async function desativarTipoAdmin(
-  _token: string,
-  _id: string
+  token: string,
+  id: string
 ): Promise<TipoOcorrenciaAdmin> {
-  throw new Error("Não implementado");
+  return requisitarAdmin<TipoOcorrenciaAdmin>(
+    `/admin/tipos/${encodeURIComponent(id)}`,
+    token,
+    "DELETE"
+  );
 }
 
+// Áreas de atuação
+
 export async function listarAreasAdmin(
-  _token: string
+  token: string
 ): Promise<AreaAdmin[]> {
-  throw new Error("Não implementado");
+  return requisitarAdmin<AreaAdmin[]>(
+    "/admin/areas",
+    token
+  );
 }
 
 export async function criarAreaAdmin(
-  _token: string,
-  _dados: DadosAreaAdmin
+  token: string,
+  dados: DadosAreaAdmin
 ): Promise<AreaAdmin> {
-  throw new Error("Não implementado");
+  return requisitarAdmin<AreaAdmin>(
+    "/admin/areas",
+    token,
+    "POST",
+    dados
+  );
 }
 
 export async function editarAreaAdmin(
-  _token: string,
-  _id: string,
-  _dados: DadosAreaAdmin
+  token: string,
+  id: string,
+  dados: DadosAreaAdmin
 ): Promise<AreaAdmin> {
-  throw new Error("Não implementado");
+  return requisitarAdmin<AreaAdmin>(
+    `/admin/areas/${encodeURIComponent(id)}`,
+    token,
+    "PATCH",
+    dados
+  );
 }
 
 export async function removerAreaAdmin(
-  _token: string,
-  _id: string
+  token: string,
+  id: string
 ): Promise<AreaAdmin> {
-  throw new Error("Não implementado");
+  return requisitarAdmin<AreaAdmin>(
+    `/admin/areas/${encodeURIComponent(id)}`,
+    token,
+    "DELETE"
+  );
 }
