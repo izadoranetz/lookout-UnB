@@ -10,6 +10,10 @@ function criarErro(mensagem, statusCode) {
     return error;
 }
 
+function preenchido(valor) {
+    return typeof valor === "string" && valor.trim() !== "";
+}
+
 // Mínimo de 8 caracteres, com ao menos uma letra e um número.
 function senhaValida(senha) {
     return (
@@ -33,7 +37,17 @@ function paraPublico({ id, nomeUsuario, email, perfil, criadoEm }) {
 }
 
 async function criar(data) {
-    // TODO (próximos testes): validar os campos obrigatórios e o formato do e-mail.
+    // TODO (próximos testes): validar o formato do e-mail e normalizar espaços e maiúsculas.
+    if (
+        !data ||
+        typeof data !== "object" ||
+        !preenchido(data.nomeUsuario) ||
+        !preenchido(data.email) ||
+        !preenchido(data.senha)
+    ) {
+        throw criarErro("Preencha todos os campos obrigatórios", 400);
+    }
+
     if (!senhaValida(data.senha)) {
         throw criarErro(
             "A senha deve ter no mínimo 8 caracteres, com letras e números",
