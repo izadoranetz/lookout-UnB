@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -8,9 +8,13 @@ import {
 } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import type { PeriodoEstatisticas } from "../../api/estatisticas";
+import type {
+  EstatisticaRegiao,
+  PeriodoEstatisticas,
+} from "../../api/estatisticas";
 import EstadoLista from "../../components/EstadoLista";
 import GraficoLinha from "../../components/estatisticas/GraficoLinha";
+import SeletorRegiao from "../../components/estatisticas/SeletorRegiao";
 import useEstatisticas from "../../hooks/useEstatisticas";
 import { cores, espaco } from "../../theme/tokens";
 
@@ -26,14 +30,28 @@ export default function Evolucao() {
   const router = useRouter();
   const previaAtiva =
     __DEV__ && process.env.EXPO_PUBLIC_PREVIEW_ESTATISTICAS === "true";
+  const [regioes, setRegioes] = useState<EstatisticaRegiao[]>([]);
+  const [regiaoIdSelecionada, setRegiaoIdSelecionada] = useState<
+    string | undefined
+  >();
   const { estado, tentarNovamente } = useEstatisticas({
     periodo: PERIODO,
     previaAtiva,
+    regiaoId: regiaoIdSelecionada,
   });
+  const regiaoIdAtual =
+    regiaoIdSelecionada ??
+    (estado.tipo === "ok" ? estado.dados.regiao.id : undefined);
+  const regiaoAtual = regioes.find(
+    (regiao) => regiao.regiaoId === regiaoIdAtual,
+  );
 
   useEffect(() => {
     if (estado.tipo === "nao-autenticado") {
       router.replace(ROTA_LOGIN);
+    }
+    if (estado.tipo === "ok") {
+      setRegioes(estado.dados.porRegiao);
     }
   }, [estado, router]);
 
@@ -51,6 +69,15 @@ export default function Evolucao() {
           </Pressable>
           <Text style={estilos.titulo}>Estatísticas</Text>
         </View>
+        {regioes.length > 0 && regiaoIdAtual !== undefined && (
+          <View style={estilos.seletorRegiao}>
+            <SeletorRegiao
+              regioes={regioes}
+              regiaoIdSelecionada={regiaoIdAtual}
+              aoSelecionar={setRegiaoIdSelecionada}
+            />
+          </View>
+        )}
         {estado.tipo === "carregando" && (
           <EstadoLista
             estado="carregando"
@@ -72,7 +99,9 @@ export default function Evolucao() {
             <Text style={estilos.tituloGrafico}>
               {TITULOS_EVOLUCAO[PERIODO]}
             </Text>
-            <Text style={estilos.subtitulo}>{estado.dados.regiao.nome}</Text>
+            <Text style={estilos.subtitulo}>
+              {regiaoAtual?.nome ?? estado.dados.regiao.nome}
+            </Text>
             <GraficoLinha
               pontos={estado.dados.evolucao}
               periodo={PERIODO}
@@ -113,6 +142,10 @@ const estilos = StyleSheet.create({
     fontSize: 28,
     lineHeight: 34,
     fontWeight: "700",
+  },
+  seletorRegiao: {
+    paddingHorizontal: espaco.lg,
+    paddingTop: espaco.md,
   },
   resultados: {
     paddingHorizontal: espaco.lg,
