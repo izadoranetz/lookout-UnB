@@ -64,7 +64,7 @@ export default function AcompanhadasScreen() {
               Você ainda não acompanha nenhuma ocorrência. Abra uma ocorrência no mapa e toque em
               “Acompanhar”.
             </Text>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => (
           <Pressable

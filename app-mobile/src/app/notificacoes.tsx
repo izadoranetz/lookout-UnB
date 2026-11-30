@@ -42,7 +42,9 @@ export default function NotificacoesScreen() {
         data={items}
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
-          !loading && !error ? <Text style={styles.empty}>Nenhuma notificação por enquanto.</Text> : null
+          !loading && !error ? (
+            <Text style={styles.empty}>Nenhuma notificação por enquanto.</Text>
+          ) : undefined
         }
         renderItem={({ item }) => (
           <Pressable
