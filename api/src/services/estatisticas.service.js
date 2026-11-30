@@ -3,19 +3,13 @@ const ocorrenciaRepository = require("../repositories/ocorrencias.repository");
 const eventoRepository = require("../repositories/eventos.repository");
 const areaRepository = require("../repositories/areas.repository");
 const usuarioRepository = require("../repositories/usuarios.repository");
+const tiposRepository = require("../repositories/tipos.repository");
 
 const fusoHorario = "America/Sao_Paulo";
 const raioTerraMetros = 6371000;
 const statusRelatorio = ["aberta", "em andamento", "resolvido"];
 const statusContabilizados = new Set(statusRelatorio);
 const tiposEventosRelatorio = new Set(["acesso", "pesquisa"]);
-const tiposOcorrenciaRelatorio = [
-  "Iluminação",
-  "Infraestrutura",
-  "Segurança",
-  "Limpeza",
-  "Outro",
-];
 
 function criarErro(mensagem, statusCode) {
   const error = new Error(mensagem);
@@ -323,12 +317,14 @@ async function gerarRelatorio({ usuario, inicio, fim }) {
   let ocorrencias;
   let areas;
   let eventos;
+  let tipos;
   try {
-    [usuarios, ocorrencias, areas, eventos] = await Promise.all([
+    [usuarios, ocorrencias, areas, eventos, tipos] = await Promise.all([
       usuarioRepository.listar(),
       ocorrenciaRepository.listar(),
       areaRepository.listar(),
       eventoRepository.listar(),
+      tiposRepository.listar(),
     ]);
   } catch {
     throw criarErro("Não foi possível gerar o relatório", 500);
@@ -359,9 +355,7 @@ async function gerarRelatorio({ usuario, inicio, fim }) {
     };
   }
 
-  const totaisPorTipo = new Map(
-    tiposOcorrenciaRelatorio.map((tipo) => [tipo, 0]),
-  );
+  const totaisPorTipo = new Map(tipos.map((tipo) => [tipo, 0]));
   const totaisPorStatus = new Map(statusRelatorio.map((status) => [status, 0]));
   const totaisPorArea = new Map(areas.map((area) => [area.id, 0]));
 
@@ -403,7 +397,7 @@ async function gerarRelatorio({ usuario, inicio, fim }) {
     pesquisas: totalPesquisas,
     ocorrencias: {
       total: ocorrenciasNoPeriodo.length,
-      porTipo: tiposOcorrenciaRelatorio.map((tipo) => ({
+      porTipo: tipos.map((tipo) => ({
         tipo,
         total: totaisPorTipo.get(tipo),
       })),
