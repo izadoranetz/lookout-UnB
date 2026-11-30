@@ -21,17 +21,38 @@ import ControleSegmentado from "../../components/ControleSegmentado";
 import EstadoLista from "../../components/EstadoLista";
 import GraficoBarras from "../../components/estatisticas/GraficoBarras";
 import { cores, espaco, raio } from "../../theme/tokens";
-import { estatisticasMes } from "../../../test-support/estatisticas";
+import {
+  estatisticasAno,
+  estatisticasMes,
+  estatisticasSemana,
+} from "../../../test-support/estatisticas";
 
 const ROTA_LOGIN = "/entrar" as Href;
 const PERIODOS = ["Semana", "Mês", "Ano"] as const;
+type RotuloPeriodo = (typeof PERIODOS)[number];
+
 const ROTULOS_PERIODOS: Record<PeriodoEstatisticas, string> = {
   semana: "Últimos 7 dias",
   mes: "Últimos 30 dias",
   ano: "Últimos 12 meses",
 };
+const PERIODOS_API: Record<RotuloPeriodo, PeriodoEstatisticas> = {
+  Semana: "semana",
+  Mês: "mes",
+  Ano: "ano",
+};
 
 type DadosEstatisticas = Extract<RespostaEstatisticas, { vazio: false }>;
+
+const DADOS_PREVIEW: Record<PeriodoEstatisticas, DadosEstatisticas> = {
+  semana: estatisticasSemana,
+  mes: estatisticasMes,
+  ano: estatisticasAno,
+};
+
+function ehRotuloPeriodo(valor: string): valor is RotuloPeriodo {
+  return PERIODOS.some((periodo) => periodo === valor);
+}
 
 export default function PorRegiao() {
   const router = useRouter();
@@ -41,8 +62,10 @@ export default function PorRegiao() {
   const [mensagemErro, setMensagemErro] = useState<string | null>(null);
   const [mensagemVazia, setMensagemVazia] = useState<string | null>(null);
   const [dados, setDados] = useState<DadosEstatisticas | null>(null);
-  const [periodoSelecionado, setPeriodoSelecionado] = useState("Mês");
+  const [periodoSelecionado, setPeriodoSelecionado] =
+    useState<RotuloPeriodo>("Mês");
   const [tentativa, setTentativa] = useState(0);
+  const periodo = PERIODOS_API[periodoSelecionado];
 
   useEffect(() => {
     let montado = true;
@@ -53,14 +76,14 @@ export default function PorRegiao() {
     setDados(null);
 
     if (previaAtiva) {
-      setDados(estatisticasMes);
+      setDados(DADOS_PREVIEW[periodo]);
       setCarregando(false);
       return () => {
         montado = false;
       };
     }
 
-    consultarEstatisticas({ periodo: "mes" })
+    consultarEstatisticas({ periodo })
       .then((resposta) => {
         if (montado) {
           if (resposta.vazio) {
@@ -91,7 +114,7 @@ export default function PorRegiao() {
     return () => {
       montado = false;
     };
-  }, [previaAtiva, router, tentativa]);
+  }, [periodo, previaAtiva, router, tentativa]);
 
   return (
     <SafeAreaView style={estilos.areaSegura}>
@@ -111,7 +134,11 @@ export default function PorRegiao() {
           <ControleSegmentado
             opcoes={PERIODOS}
             valorAtivo={periodoSelecionado}
-            onChange={setPeriodoSelecionado}
+            onChange={(valor) => {
+              if (ehRotuloPeriodo(valor)) {
+                setPeriodoSelecionado(valor);
+              }
+            }}
           />
         </View>
         {previaAtiva && (

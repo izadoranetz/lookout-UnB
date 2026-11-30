@@ -16,6 +16,14 @@ type RespostaEstatisticasVazia = Extract<
 
 const dataAtual = new Date(Date.UTC(2026, 10, 29));
 const totalRegiaoSelecionada = 24;
+const totaisPorRegiao: Record<
+  PeriodoEstatisticas,
+  [number, number, number, number]
+> = {
+  semana: [5, 3, 2, 1],
+  mes: [24, 11, 7, 6],
+  ano: [80, 40, 20, 10],
+};
 
 function gerarEvolucao(periodo: PeriodoEstatisticas): PontoEvolucao[] {
   const quantidade =
@@ -49,12 +57,18 @@ function gerarEvolucao(periodo: PeriodoEstatisticas): PontoEvolucao[] {
   });
 }
 
-function criarPorRegiao(): EstatisticaRegiao[] {
+function criarPorRegiao(periodo: PeriodoEstatisticas): EstatisticaRegiao[] {
+  const totais = totaisPorRegiao[periodo];
+
   return [
-    { regiaoId: "darcy-ribeiro", nome: "Campus Darcy Ribeiro", total: 24 },
-    { regiaoId: "gama", nome: "Campus Gama", total: 11 },
-    { regiaoId: "planaltina", nome: "Campus Planaltina", total: 7 },
-    { regiaoId: "ceilandia", nome: "Campus Ceilândia", total: 6 },
+    {
+      regiaoId: "darcy-ribeiro",
+      nome: "Campus Darcy Ribeiro",
+      total: totais[0],
+    },
+    { regiaoId: "gama", nome: "Campus Gama", total: totais[1] },
+    { regiaoId: "planaltina", nome: "Campus Planaltina", total: totais[2] },
+    { regiaoId: "ceilandia", nome: "Campus Ceilândia", total: totais[3] },
   ];
 }
 
@@ -68,7 +82,7 @@ function criarRespostaCompleta(
       nome: "Campus Darcy Ribeiro",
     },
     periodo,
-    porRegiao: criarPorRegiao(),
+    porRegiao: criarPorRegiao(periodo),
     evolucao: gerarEvolucao(periodo),
   };
 }
