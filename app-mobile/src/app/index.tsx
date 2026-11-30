@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  FlatList,
   Modal,
   Platform,
   Pressable,
@@ -13,6 +14,15 @@ import {
   View,
 } from "react-native";
 import MapView from "react-native-maps";
+
+type Ocorrencia = {
+  id: string;
+  tipo: string;
+  descricao: string;
+  latitude: number | null;
+  longitude: number | null;
+  criadaEm: string;
+};
 
 // vai pro Centro de Brasília se a permissão de localização for negada
 const posicao_padrao = { latitude: -15.7801, longitude: -47.9292 };
@@ -41,6 +51,10 @@ export default function Mapa() {
   } | null>(null);
   const [menuAberto, setMenuAberto] = useState(false);
   const [registroAberto, setRegistroAberto] = useState(false);
+  const [historicoAberto, setHistoricoAberto] = useState(false);
+  const [ocorrencias, setOcorrencias] = useState<Ocorrencia[]>([]);
+  const [carregandoHistorico, setCarregandoHistorico] = useState(false);
+  const [erroHistorico, setErroHistorico] = useState<string | null>(null);
   const [tipo, setTipo] = useState("");
   const [descricao, setDescricao] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -60,10 +74,41 @@ export default function Mapa() {
     })();
   }, []);
 
+  async function carregarHistorico() {
+    setCarregandoHistorico(true);
+    setErroHistorico(null);
+
+    try {
+      const response = await fetch(`${obterUrlApi()}/ocorrencias`);
+      if (!response.ok) {
+        const body = await response.json();
+        throw new Error(
+          body.error || "Não foi possível carregar o histórico.",
+        );
+      }
+
+      const lista: Ocorrencia[] = await response.json();
+      setOcorrencias(lista);
+    } catch (error) {
+      setErroHistorico(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível carregar o histórico.",
+      );
+    } finally {
+      setCarregandoHistorico(false);
+    }
+  }
+
   function opcaoMenu(nome: string) {
     setMenuAberto(false);
     if (nome === "Registrar ocorrência") {
       setRegistroAberto(true);
+      return;
+    }
+    if (nome === "Histórico de ocorrências") {
+      setHistoricoAberto(true);
+      void carregarHistorico();
       return;
     }
     Alert.alert(nome, "Em breve");
@@ -175,6 +220,7 @@ export default function Mapa() {
               <Text style={styles.itemTexto}>Info do usuário</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               style={styles.item}
               onPress={() => opcaoMenu("Histórico de ocorrências")}
             >
@@ -185,6 +231,74 @@ export default function Mapa() {
             </Pressable>
           </View>
         </Pressable>
+      </Modal>
+
+      <Modal
+        visible={historicoAberto}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setHistoricoAberto(false)}
+      >
+        <View style={styles.registroFundo}>
+          <View style={styles.registro}>
+            <View style={styles.historicoCabecalho}>
+              <Text style={styles.titulo}>Histórico de ocorrências</Text>
+              <Pressable
+                accessibilityLabel="Fechar histórico"
+                accessibilityRole="button"
+                onPress={() => setHistoricoAberto(false)}
+              >
+                <Text style={styles.historicoFechar}>Fechar</Text>
+              </Pressable>
+            </View>
+
+            {carregandoHistorico ? (
+              <View style={styles.historicoEstado}>
+                <ActivityIndicator size="large" />
+                <Text>Carregando histórico...</Text>
+              </View>
+            ) : erroHistorico ? (
+              <View style={styles.historicoEstado}>
+                <Text accessibilityRole="alert">{erroHistorico}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.historicoTentarNovamente}
+                  onPress={() => void carregarHistorico()}
+                >
+                  <Text style={styles.historicoTentarNovamenteTexto}>
+                    Tentar novamente
+                  </Text>
+                </Pressable>
+              </View>
+            ) : ocorrencias.length === 0 ? (
+              <View style={styles.historicoEstado}>
+                <Text>Nenhuma ocorrência registrada.</Text>
+              </View>
+            ) : (
+              <FlatList
+                data={ocorrencias}
+                keyExtractor={(ocorrencia) => ocorrencia.id}
+                contentContainerStyle={styles.historicoLista}
+                renderItem={({ item }) => (
+                  <View style={styles.ocorrenciaCard}>
+                    <Text style={styles.ocorrenciaTipo}>{item.tipo}</Text>
+                    <Text style={styles.ocorrenciaData}>
+                      {new Date(item.criadaEm).toLocaleString("pt-BR")}
+                    </Text>
+                    <Text style={styles.ocorrenciaDescricao}>
+                      {item.descricao}
+                    </Text>
+                    <Text style={styles.ocorrenciaLocalizacao}>
+                      {item.latitude !== null && item.longitude !== null
+                        ? `Localização: ${item.latitude.toFixed(5)}, ${item.longitude.toFixed(5)}`
+                        : "Localização indisponível"}
+                    </Text>
+                  </View>
+                )}
+              />
+            )}
+          </View>
+        </View>
       </Modal>
 
       <Modal
@@ -309,6 +423,40 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
   },
+  historicoCabecalho: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingRight: 20,
+  },
+  historicoFechar: { color: "#208AEF", fontWeight: "600" },
+  historicoEstado: {
+    minHeight: 180,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    padding: 20,
+  },
+  historicoTentarNovamente: {
+    borderRadius: 10,
+    backgroundColor: "#208AEF",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  historicoTentarNovamenteTexto: { color: "#fff", fontWeight: "600" },
+  historicoLista: { paddingHorizontal: 20, paddingBottom: 24 },
+  ocorrenciaCard: {
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 10,
+    padding: 14,
+    gap: 6,
+  },
+  ocorrenciaTipo: { fontSize: 16, fontWeight: "700" },
+  ocorrenciaData: { color: "#666", fontSize: 12 },
+  ocorrenciaDescricao: { fontSize: 15 },
+  ocorrenciaLocalizacao: { color: "#666", fontSize: 12 },
   titulo: {
     paddingHorizontal: 20,
     paddingTop: 18,

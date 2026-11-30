@@ -51,6 +51,8 @@ npx expo start
 
 Abra o Expo Go no celular e escaneie o QR code exibido. Para confirmar a conexão com a API, abra `http://{SEU_IPV4}:3000/health` no navegador do celular, substituindo o IP pelo endereço do computador. Se a página não abrir, confira se ambos estão na mesma rede e se o Firewall do Windows permite o acesso do Node.js à rede privada e à porta `3000`.
 
+Para consultar os registros salvos, abra o menu do app e selecione **Histórico de ocorrências**. A lista é carregada da API e mostra tipo, data, descrição e localização, quando disponível.
+
 ### Executar os testes do app mobile
 
 Na pasta `app-mobile`, execute:

@@ -53,6 +53,18 @@ async function openRegistrationForm() {
   return { ui, user };
 }
 
+async function openHistory() {
+  const ui = await render(<Mapa />);
+  const user = userEvent.setup();
+
+  await ui.findByText("☰");
+  await user.press(ui.getByRole("button", { name: "Abrir menu" }));
+  await user.press(
+    ui.getByRole("button", { name: "Histórico de ocorrências" }),
+  );
+  return { ui, user };
+}
+
 describe("tela de registro de ocorrências", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -192,5 +204,88 @@ describe("tela de registro de ocorrências", () => {
       }),
     );
     expect(Location.getCurrentPositionAsync).not.toHaveBeenCalled();
+  });
+
+  it("lista ocorrências com data, descrição e localização", async () => {
+    mockFetch.mockResolvedValue(
+      jsonResponse([
+        {
+          id: "ocorrencia-1",
+          tipo: "Iluminação",
+          descricao: "Rua escura",
+          latitude: -15.8398986,
+          longitude: -48.034833,
+          criadaEm: "2026-11-29T19:06:38.551Z",
+        },
+      ]),
+    );
+    const { ui } = await openHistory();
+
+    expect(await ui.findByText("Iluminação")).toBeTruthy();
+    expect(ui.getByText("Rua escura")).toBeTruthy();
+    expect(ui.getByText(/2026/)).toBeTruthy();
+    expect(
+      ui.getByText("Localização: -15.83990, -48.03483"),
+    ).toBeTruthy();
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/ocorrencias$/),
+    );
+  });
+
+  it("informa quando ainda não há ocorrências", async () => {
+    mockFetch.mockResolvedValue(jsonResponse([]));
+    const { ui } = await openHistory();
+
+    expect(
+      await ui.findByText("Nenhuma ocorrência registrada."),
+    ).toBeTruthy();
+  });
+
+  it("exibe erro e permite tentar carregar o histórico novamente", async () => {
+    mockFetch
+      .mockResolvedValueOnce(
+        jsonResponse({ error: "Serviço indisponível" }, false),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse([
+          {
+            id: "ocorrencia-2",
+            tipo: "Limpeza",
+            descricao: "Lixo acumulado",
+            latitude: null,
+            longitude: null,
+            criadaEm: "2026-11-29T19:06:38.551Z",
+          },
+        ]),
+      );
+    const { ui, user } = await openHistory();
+
+    expect(await ui.findByText("Serviço indisponível")).toBeTruthy();
+    await user.press(ui.getByRole("button", { name: "Tentar novamente" }));
+
+    expect(await ui.findByText("Lixo acumulado")).toBeTruthy();
+    expect(ui.getByText("Localização indisponível")).toBeTruthy();
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("indica quando o histórico está carregando", async () => {
+    let concluirRequisicao: ((response: Response) => void) | undefined;
+    mockFetch.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          concluirRequisicao = resolve;
+        }),
+    );
+    const { ui } = await openHistory();
+
+    expect(await ui.findByText("Carregando histórico...")).toBeTruthy();
+    if (!concluirRequisicao) {
+      throw new Error("A requisição de histórico não foi iniciada.");
+    }
+    concluirRequisicao(jsonResponse([]));
+
+    expect(
+      await ui.findByText("Nenhuma ocorrência registrada."),
+    ).toBeTruthy();
   });
 });
