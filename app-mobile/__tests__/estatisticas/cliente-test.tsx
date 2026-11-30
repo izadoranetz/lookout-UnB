@@ -1,0 +1,38 @@
+import { consultarEstatisticas } from "../../src/api/estatisticas";
+
+describe("Cliente de estatísticas", () => {
+  const urlApiOriginal = process.env.EXPO_PUBLIC_API_URL;
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    if (urlApiOriginal === undefined) {
+      delete process.env.EXPO_PUBLIC_API_URL;
+    } else {
+      process.env.EXPO_PUBLIC_API_URL = urlApiOriginal;
+    }
+  });
+
+  it("F4: monta a URL com período e inclui regiaoId apenas quando informado", async () => {
+    process.env.EXPO_PUBLIC_API_URL = "https://api.lookout.test/";
+    const fetch = jest.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({}),
+    } as Response);
+
+    await consultarEstatisticas({
+      periodo: "mes",
+      regiaoId: "darcy-ribeiro",
+    });
+    await consultarEstatisticas({ periodo: "semana" });
+
+    expect(fetch).toHaveBeenNthCalledWith(
+      1,
+      "https://api.lookout.test/estatisticas?periodo=mes&regiaoId=darcy-ribeiro",
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      "https://api.lookout.test/estatisticas?periodo=semana",
+    );
+  });
+});
