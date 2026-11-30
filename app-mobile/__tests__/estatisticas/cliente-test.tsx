@@ -16,7 +16,7 @@ describe("Cliente de estatísticas", () => {
     }
   });
 
-  it("F4: monta a URL com período e inclui regiaoId apenas quando informado", async () => {
+  it("monta a URL com período e inclui regiaoId apenas quando informado", async () => {
     process.env.EXPO_PUBLIC_API_URL = "https://api.lookout.test/";
     const fetch = jest.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,

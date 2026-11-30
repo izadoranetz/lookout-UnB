@@ -27,7 +27,7 @@ function respostaComTotais(
   };
 }
 
-describe("Período das estatísticas por região (F17)", () => {
+describe("Período das estatísticas por região", () => {
   const urlApiOriginal = process.env.EXPO_PUBLIC_API_URL;
   const previaOriginal = process.env.EXPO_PUBLIC_PREVIEW_ESTATISTICAS;
   const back = jest.fn();
@@ -55,7 +55,7 @@ describe("Período das estatísticas por região (F17)", () => {
     }
   });
 
-  it("F17: atualiza os dados e consulta a API ao mudar o período", async () => {
+  it("atualiza os dados e consulta a API ao mudar o período", async () => {
     process.env.EXPO_PUBLIC_API_URL = "https://api.lookout.test";
     delete process.env.EXPO_PUBLIC_PREVIEW_ESTATISTICAS;
     const fetch = jest
@@ -127,7 +127,7 @@ describe("Período das estatísticas por região (F17)", () => {
     );
   });
 
-  it("F17: mostra os dados da fixture correspondente em modo de prévia", async () => {
+  it("mostra os dados da fixture correspondente em modo de prévia", async () => {
     process.env.EXPO_PUBLIC_PREVIEW_ESTATISTICAS = "true";
     const fetch = jest.spyOn(globalThis, "fetch");
 
