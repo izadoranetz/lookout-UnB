@@ -35,4 +35,15 @@ describe("POST /usuarios (cadastro de usuário)", () => {
         expect(response.body.id).toEqual(expect.any(String));
         expect(response.body.criadoEm).toEqual(expect.any(String));
     });
+
+    it("grava a senha com hash, nunca em texto puro", async () => {
+        await request(app).post("/usuarios").send(dadosValidos);
+
+        expect(usuarioRepository.criar).toHaveBeenCalledTimes(1);
+        const gravado = usuarioRepository.criar.mock.calls[0][0];
+
+        expect(gravado.senhaHash).toEqual(expect.any(String));
+        expect(gravado.senhaHash).not.toBe("");
+        expect(JSON.stringify(gravado)).not.toContain(dadosValidos.senha);
+    });
 });
