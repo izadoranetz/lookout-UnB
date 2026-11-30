@@ -6,7 +6,8 @@ import {
   Text,
   View,
 } from "react-native";
-import { useRouter, type Href } from "expo-router";
+import * as ExpoRouter from "expo-router";
+import type { Href } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type {
   EstatisticaRegiao,
@@ -14,21 +15,22 @@ import type {
 } from "../../api/estatisticas";
 import ControleSegmentado from "../../components/ControleSegmentado";
 import EstadoLista from "../../components/EstadoLista";
+import AbasEstatisticas from "../../components/estatisticas/AbasEstatisticas";
 import GraficoLinha from "../../components/estatisticas/GraficoLinha";
 import SeletorRegiao from "../../components/estatisticas/SeletorRegiao";
 import TabelaEvolucao from "../../components/estatisticas/TabelaEvolucao";
+import {
+  ehRotuloPeriodo,
+  obterPeriodoEstatisticas,
+  obterRotuloPeriodo,
+  PERIODOS_API,
+  ROTULOS_PERIODO,
+  type RotuloPeriodo,
+} from "../../components/estatisticas/periodoEstatisticas";
 import useEstatisticas from "../../hooks/useEstatisticas";
 import { cores, espaco } from "../../theme/tokens";
 
 const ROTA_LOGIN = "/entrar" as Href;
-const PERIODOS = ["Semana", "Mês", "Ano"] as const;
-type RotuloPeriodo = (typeof PERIODOS)[number];
-
-const PERIODOS_API: Record<RotuloPeriodo, PeriodoEstatisticas> = {
-  Semana: "semana",
-  Mês: "mes",
-  Ano: "ano",
-};
 
 const TITULOS_EVOLUCAO: Record<PeriodoEstatisticas, string> = {
   semana: "Ocorrências por dia",
@@ -36,28 +38,38 @@ const TITULOS_EVOLUCAO: Record<PeriodoEstatisticas, string> = {
   ano: "Ocorrências por mês",
 };
 
-function ehRotuloPeriodo(valor: string): valor is RotuloPeriodo {
-  return PERIODOS.some((periodo) => periodo === valor);
-}
-
 export default function Evolucao() {
-  const router = useRouter();
+  const router = ExpoRouter.useRouter();
+  const parametrosRota =
+    ExpoRouter.useLocalSearchParams?.<{
+      periodo?: string;
+      regiaoId?: string;
+    }>() ?? {};
   const previaAtiva =
     __DEV__ && process.env.EXPO_PUBLIC_PREVIEW_ESTATISTICAS === "true";
   const [periodoSelecionado, setPeriodoSelecionado] =
-    useState<RotuloPeriodo>("Mês");
+    useState<RotuloPeriodo>(() => obterRotuloPeriodo(parametrosRota.periodo));
   const [regioes, setRegioes] = useState<EstatisticaRegiao[]>([]);
   const [regiaoIdSelecionada, setRegiaoIdSelecionada] = useState<
     string | undefined
-  >();
+  >(parametrosRota.regiaoId);
   const [exibirTabela, setExibirTabela] = useState(false);
-  const periodo = PERIODOS_API[periodoSelecionado];
+  const periodo =
+    parametrosRota.periodo === undefined
+      ? PERIODOS_API[periodoSelecionado]
+      : obterPeriodoEstatisticas(parametrosRota.periodo);
+  const periodoAtivo =
+    parametrosRota.periodo === undefined
+      ? periodoSelecionado
+      : obterRotuloPeriodo(parametrosRota.periodo);
+  const regiaoId = parametrosRota.regiaoId;
   const { estado, tentarNovamente } = useEstatisticas({
     periodo,
     previaAtiva,
-    regiaoId: regiaoIdSelecionada,
+    regiaoId: regiaoId ?? regiaoIdSelecionada,
   });
   const regiaoIdAtual =
+    regiaoId ??
     regiaoIdSelecionada ??
     (estado.tipo === "ok" ? estado.dados.regiao.id : undefined);
   const regiaoAtual = regioes.find(
@@ -87,13 +99,30 @@ export default function Evolucao() {
           </Pressable>
           <Text style={estilos.titulo}>Estatísticas</Text>
         </View>
+        <AbasEstatisticas
+          abaAtiva="evolucao"
+          aoSelecionar={(aba) => {
+            if (aba === "por-regiao") {
+              router.navigate({
+                pathname: "/estatisticas",
+                params: {
+                  periodo,
+                  ...(regiaoIdAtual === undefined
+                    ? {}
+                    : { regiaoId: regiaoIdAtual }),
+                },
+              });
+            }
+          }}
+        />
         <View style={estilos.seletorPeriodo}>
           <ControleSegmentado
-            opcoes={PERIODOS}
-            valorAtivo={periodoSelecionado}
+            opcoes={ROTULOS_PERIODO}
+            valorAtivo={periodoAtivo}
             onChange={(valor) => {
               if (ehRotuloPeriodo(valor)) {
                 setPeriodoSelecionado(valor);
+                router.setParams?.({ periodo: PERIODOS_API[valor] });
               }
             }}
           />
@@ -103,7 +132,10 @@ export default function Evolucao() {
             <SeletorRegiao
               regioes={regioes}
               regiaoIdSelecionada={regiaoIdAtual}
-              aoSelecionar={setRegiaoIdSelecionada}
+              aoSelecionar={(regiaoSelecionada) => {
+                setRegiaoIdSelecionada(regiaoSelecionada);
+                router.setParams?.({ regiaoId: regiaoSelecionada });
+              }}
             />
           </View>
         )}
