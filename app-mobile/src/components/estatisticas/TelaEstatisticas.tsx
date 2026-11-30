@@ -109,7 +109,7 @@ export default function TelaEstatisticas() {
             onPress={() => router.back()}
             style={estilos.botaoVoltar}
           >
-            <Text style={estilos.textoVoltar}>‹ Voltar</Text>
+            <Text style={estilos.textoVoltar}>‹</Text>
           </Pressable>
           <Text style={estilos.titulo}>Estatísticas</Text>
         </View>
@@ -241,20 +241,23 @@ const estilos = StyleSheet.create({
     flexGrow: 1,
   },
   cabecalho: {
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: espaco.lg,
-    paddingTop: espaco.md,
-    paddingBottom: espaco.md,
+    paddingTop: espaco.lg,
+    paddingBottom: espaco.md
   },
   botaoVoltar: {
+    width: 44,
     minHeight: 44,
-    alignSelf: "flex-start",
+    alignItems: "center",
     justifyContent: "center",
-    marginBottom: espaco.sm,
+    marginRight: espaco.sm,
   },
   textoVoltar: {
-    color: cores.primaria,
-    fontSize: 14,
-    fontWeight: "600",
+    color: cores.texto,
+    fontSize: 32,
+    lineHeight: 36,
   },
   titulo: {
     color: cores.texto,
