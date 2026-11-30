@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 import EstadoLista from "../../src/components/EstadoLista";
 
 describe("EstadoLista", () => {
@@ -17,5 +17,20 @@ describe("EstadoLista", () => {
     const { getByText } = await render(<EstadoLista estado="vazio" />);
 
     expect(getByText("Nada por aqui")).toBeTruthy();
+  });
+
+  it("UC07-ERRO: permite tentar novamente", async () => {
+    const aoTentarNovamente = jest.fn();
+    const { getByRole } = await render(
+      <EstadoLista
+        estado="erro"
+        mensagem="Não foi possível carregar as estatísticas."
+        aoTentarNovamente={aoTentarNovamente}
+      />,
+    );
+
+    fireEvent.press(getByRole("button", { name: "Tentar novamente" }));
+
+    expect(aoTentarNovamente).toHaveBeenCalledTimes(1);
   });
 });
