@@ -74,4 +74,19 @@ describe("POST /usuarios (cadastro de usuário)", () => {
         expect(response.body.error).toBe("Este nome de usuário já está em uso");
         expect(usuarioRepository.criar).not.toHaveBeenCalled();
     });
+    it.each([
+        ["curta demais (menos de 8 caracteres)", "abc123"],
+        ["só com letras", "somenteletras"],
+        ["só com números", "12345678"],
+    ])("senha fraca (%s) retorna 400", async (_descricao, senha) => {
+        const response = await request(app)
+            .post("/usuarios")
+            .send({ ...dadosValidos, senha });
+
+        expect(response.status).toBe(400);
+        expect(response.body.error).toBe(
+            "A senha deve ter no mínimo 8 caracteres, com letras e números"
+        );
+        expect(usuarioRepository.criar).not.toHaveBeenCalled();
+    });
 });
