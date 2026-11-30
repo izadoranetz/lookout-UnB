@@ -40,7 +40,6 @@ function paraPublico({ id, nomeUsuario, email, perfil, criadoEm }) {
 }
 
 async function criar(data) {
-    // TODO (próximo teste): normalizar espaços e maiúsculas (e-mail e nome de usuário).
     if (
         !data ||
         typeof data !== "object" ||
@@ -51,7 +50,11 @@ async function criar(data) {
         throw criarErro("Preencha todos os campos obrigatórios", 400);
     }
 
-    if (!FORMATO_EMAIL.test(data.email)) {
+    // Normalização: sem espaços nas pontas e e-mail sempre em minúsculas.
+    const nomeUsuario = data.nomeUsuario.trim();
+    const email = data.email.trim().toLowerCase();
+
+    if (!FORMATO_EMAIL.test(email)) {
         throw criarErro("Informe um e-mail válido", 400);
     }
 
@@ -64,22 +67,22 @@ async function criar(data) {
 
     const usuariosExistentes = await usuarioRepository.listar();
 
-    if (usuariosExistentes.some((existente) => existente.email === data.email)) {
+    if (
+        usuariosExistentes.some((existente) => existente.email.toLowerCase() === email)
+    ) {
         throw criarErro("Este e-mail já está em uso", 409);
     }
 
     if (
-        usuariosExistentes.some(
-            (existente) => existente.nomeUsuario === data.nomeUsuario
-        )
+        usuariosExistentes.some((existente) => existente.nomeUsuario === nomeUsuario)
     ) {
         throw criarErro("Este nome de usuário já está em uso", 409);
     }
 
     const usuario = {
         id: crypto.randomUUID(),
-        nomeUsuario: data.nomeUsuario,
-        email: data.email,
+        nomeUsuario,
+        email,
         perfil: "usuario",
         senhaHash: await gerarHash(data.senha),
         criadoEm: new Date().toISOString(),
