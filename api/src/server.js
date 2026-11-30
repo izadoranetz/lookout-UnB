@@ -4,7 +4,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 const cors = require("cors");
 const express = require("express");
-const ocorrenciaRoutes = require("./routes/ocorrencias.routes");
 const estatisticasRoutes = require("./routes/estatisticas.routes");
 const swaggerUi = require("swagger-ui-express");
 const YAML = require("yaml");
@@ -27,7 +26,6 @@ app.get("/health", (_request, response) => {
   response.json({ status: "ok" });
 });
 
-app.use("/ocorrencias", ocorrenciaRoutes);
 app.use(estatisticasRoutes);
 
 if (require.main === module) {
