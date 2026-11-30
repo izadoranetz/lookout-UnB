@@ -11,6 +11,11 @@ async function gerarHash(senha) {
     return `${salt}:${derivada.toString("hex")}`;
 }
 
+// Só estes campos saem da API: a senha e o hash nunca são devolvidos.
+function paraPublico({ id, nomeUsuario, email, perfil, criadoEm }) {
+    return { id, nomeUsuario, email, perfil, criadoEm };
+}
+
 async function criar(data) {
     // TODO (próximos testes): validar os campos e checar duplicidade.
     const usuario = {
@@ -23,7 +28,7 @@ async function criar(data) {
     };
 
     await usuarioRepository.criar(usuario);
-    return usuario;
+    return paraPublico(usuario);
 }
 
 module.exports = { criar };
