@@ -11,35 +11,12 @@ import type {
   PontoEvolucao,
 } from "../../api/estatisticas";
 import { cores } from "../../theme/tokens";
+import { formatarDataEvolucao } from "./formatarDataEvolucao";
 
 type GraficoLinhaProps = {
   pontos: PontoEvolucao[];
   periodo: PeriodoEstatisticas;
 };
-
-const MESES = [
-  "Jan",
-  "Fev",
-  "Mar",
-  "Abr",
-  "Mai",
-  "Jun",
-  "Jul",
-  "Ago",
-  "Set",
-  "Out",
-  "Nov",
-  "Dez",
-];
-
-function formatarData(data: string, periodo: PeriodoEstatisticas) {
-  if (periodo === "ano") {
-    const mes = Number(data.slice(5, 7));
-    return MESES[mes - 1] ?? data;
-  }
-
-  return `${data.slice(8, 10)}/${data.slice(5, 7)}`;
-}
 
 export default function GraficoLinha({
   pontos,
@@ -86,8 +63,8 @@ export default function GraficoLinha({
     pontos.length - 1,
   ]);
   const descricaoGrafico = [
-    `Gráfico de linha. ${pontos.length} pontos de ${formatarData(pontos[0].data, periodo)}`,
-    `a ${formatarData(ultimoPonto.data, periodo)}. Último ponto: ${ultimoPonto.total}.`,
+    `Gráfico de linha. ${pontos.length} pontos de ${formatarDataEvolucao(pontos[0].data, periodo)}`,
+    `a ${formatarDataEvolucao(ultimoPonto.data, periodo)}. Último ponto: ${ultimoPonto.total}.`,
   ].join(" ");
 
   return (
@@ -145,7 +122,7 @@ export default function GraficoLinha({
                   : "middle"
             }
           >
-            {formatarData(pontos[indice].data, periodo)}
+            {formatarDataEvolucao(pontos[indice].data, periodo)}
           </SvgText>
         ))}
         <SvgText

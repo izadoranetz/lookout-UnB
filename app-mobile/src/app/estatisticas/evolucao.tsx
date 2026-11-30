@@ -16,6 +16,7 @@ import ControleSegmentado from "../../components/ControleSegmentado";
 import EstadoLista from "../../components/EstadoLista";
 import GraficoLinha from "../../components/estatisticas/GraficoLinha";
 import SeletorRegiao from "../../components/estatisticas/SeletorRegiao";
+import TabelaEvolucao from "../../components/estatisticas/TabelaEvolucao";
 import useEstatisticas from "../../hooks/useEstatisticas";
 import { cores, espaco } from "../../theme/tokens";
 
@@ -49,6 +50,7 @@ export default function Evolucao() {
   const [regiaoIdSelecionada, setRegiaoIdSelecionada] = useState<
     string | undefined
   >();
+  const [exibirTabela, setExibirTabela] = useState(false);
   const periodo = PERIODOS_API[periodoSelecionado];
   const { estado, tentarNovamente } = useEstatisticas({
     periodo,
@@ -129,10 +131,26 @@ export default function Evolucao() {
             <Text style={estilos.subtitulo}>
               {regiaoAtual?.nome ?? estado.dados.regiao.nome}
             </Text>
-            <GraficoLinha
-              pontos={estado.dados.evolucao}
-              periodo={periodo}
-            />
+            {exibirTabela ? (
+              <TabelaEvolucao
+                pontos={estado.dados.evolucao}
+                periodo={periodo}
+              />
+            ) : (
+              <GraficoLinha
+                pontos={estado.dados.evolucao}
+                periodo={periodo}
+              />
+            )}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setExibirTabela((valorAtual) => !valorAtual)}
+              style={estilos.botaoVisualizacao}
+            >
+              <Text style={estilos.textoVisualizacao}>
+                {exibirTabela ? "Ver como gráfico" : "Ver como tabela"}
+              </Text>
+            </Pressable>
           </View>
         )}
       </ScrollView>
@@ -195,5 +213,18 @@ const estilos = StyleSheet.create({
     lineHeight: 20,
     marginTop: espaco.xs,
     marginBottom: espaco.lg,
+  },
+  botaoVisualizacao: {
+    minHeight: 44,
+    alignSelf: "flex-start",
+    justifyContent: "center",
+    marginTop: espaco.md,
+  },
+  textoVisualizacao: {
+    color: cores.primaria,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "600",
+    textDecorationLine: "underline",
   },
 });
