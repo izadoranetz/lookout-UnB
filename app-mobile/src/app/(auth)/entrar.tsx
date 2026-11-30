@@ -14,10 +14,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { AvisoTela } from '../../components/AvisoTela';
 import { Botao } from '../../components/Botao';
 import { Campo } from '../../components/Campo';
+import { useSessao } from '../../contexts/SessaoContext';
 import { alturas, cores, espaco, tipografia } from '../../theme';
 
 // Protótipos: M1-Login e M1-LoginErro (UC02).
 export default function Entrar() {
+  const { entrar } = useSessao();
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
 
@@ -26,88 +28,90 @@ export default function Entrar() {
   const [erroGeral] = useState<string | undefined>(undefined);
 
   function aoEntrar() {
-    // TODO (T12/T13): chamar o serviço de autenticação e abrir a tela inicial.
+    // TODO (T12/T13): chamar o serviço de autenticação e só então chamar entrar().
+    // O redirecionamento para o mapa é feito pelo Stack.Protected do layout raiz.
+    entrar();
   }
 
   return (
-    <KeyboardAvoidingView
-      style={estilos.tela}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <StatusBar style="light" />
-      <ScrollView
-        contentContainerStyle={estilos.rolagem}
-        keyboardShouldPersistTaps="handled"
-        bounces={false}
+      <KeyboardAvoidingView
+          style={estilos.tela}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={estilos.cabecalho}>
-          <View style={estilos.logo}>
-            <Ionicons name="location-outline" size={30} color={cores.primaria} />
-          </View>
-          <View style={estilos.marcaGrupo}>
-            <Text style={estilos.marca}>Lookout UnB</Text>
-            <Text style={estilos.lema}>Ocorrências do campus, no mapa</Text>
-          </View>
-        </View>
-
-        <View style={estilos.corpo}>
-          <View style={estilos.tituloGrupo}>
-            <Text style={estilos.titulo}>Entrar</Text>
-            <Text style={estilos.subtitulo}>
-              Acesse para registrar e acompanhar ocorrências no campus.
-            </Text>
-          </View>
-
-          {erroGeral ? (
-            <View style={estilos.aviso}>
-              <AvisoTela mensagem={erroGeral} />
+        <StatusBar style="light" />
+        <ScrollView
+            contentContainerStyle={estilos.rolagem}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+        >
+          <View style={estilos.cabecalho}>
+            <View style={estilos.logo}>
+              <Ionicons name="location-outline" size={30} color={cores.primaria} />
             </View>
-          ) : null}
-
-          <View style={[estilos.campos, erroGeral ? estilos.camposAposAviso : null]}>
-            <Campo
-              rotulo="E-mail"
-              placeholder="voce@unb.br"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
-              textContentType="emailAddress"
-              returnKeyType="next"
-            />
-            <Campo
-              rotulo="Senha"
-              placeholder="Sua senha"
-              value={senha}
-              onChangeText={setSenha}
-              senha
-              autoCapitalize="none"
-              autoComplete="password"
-              textContentType="password"
-              returnKeyType="done"
-              onSubmitEditing={aoEntrar}
-            />
+            <View style={estilos.marcaGrupo}>
+              <Text style={estilos.marca}>Lookout UnB</Text>
+              <Text style={estilos.lema}>Ocorrências do campus, no mapa</Text>
+            </View>
           </View>
 
-          <View style={estilos.botao}>
-            <Botao titulo="Entrar" onPress={aoEntrar} />
-          </View>
+          <View style={estilos.corpo}>
+            <View style={estilos.tituloGrupo}>
+              <Text style={estilos.titulo}>Entrar</Text>
+              <Text style={estilos.subtitulo}>
+                Acesse para registrar e acompanhar ocorrências no campus.
+              </Text>
+            </View>
 
-          <View style={estilos.espaco} />
+            {erroGeral ? (
+                <View style={estilos.aviso}>
+                  <AvisoTela mensagem={erroGeral} />
+                </View>
+            ) : null}
 
-          <View style={estilos.rodape}>
-            <Text style={estilos.rodapeTexto}>Ainda não tem conta?</Text>
-            <Link href="/criar-conta" asChild>
-              <Pressable accessibilityRole="link" style={estilos.link}>
-                <Text style={estilos.linkTexto}>Criar conta</Text>
-              </Pressable>
-            </Link>
+            <View style={[estilos.campos, erroGeral ? estilos.camposAposAviso : null]}>
+              <Campo
+                  rotulo="E-mail"
+                  placeholder="voce@unb.br"
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  returnKeyType="next"
+              />
+              <Campo
+                  rotulo="Senha"
+                  placeholder="Sua senha"
+                  value={senha}
+                  onChangeText={setSenha}
+                  senha
+                  autoCapitalize="none"
+                  autoComplete="password"
+                  textContentType="password"
+                  returnKeyType="done"
+                  onSubmitEditing={aoEntrar}
+              />
+            </View>
+
+            <View style={estilos.botao}>
+              <Botao titulo="Entrar" onPress={aoEntrar} />
+            </View>
+
+            <View style={estilos.espaco} />
+
+            <View style={estilos.rodape}>
+              <Text style={estilos.rodapeTexto}>Ainda não tem conta?</Text>
+              <Link href="/criar-conta" asChild>
+                <Pressable accessibilityRole="link" style={estilos.link}>
+                  <Text style={estilos.linkTexto}>Criar conta</Text>
+                </Pressable>
+              </Link>
+            </View>
           </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
   );
 }
 
