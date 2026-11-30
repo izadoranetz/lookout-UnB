@@ -4,6 +4,22 @@ const usuarioRepository = require("../repositories/usuarios.repository");
 
 const scrypt = promisify(crypto.scrypt);
 
+function criarErro(mensagem, statusCode) {
+    const error = new Error(mensagem);
+    error.statusCode = statusCode;
+    return error;
+}
+
+// Mínimo de 8 caracteres, com ao menos uma letra e um número.
+function senhaValida(senha) {
+    return (
+        typeof senha === "string" &&
+        senha.length >= 8 &&
+        /\p{L}/u.test(senha) &&
+        /\d/.test(senha)
+    );
+}
+
 // Guarda "salt:hash" (hexadecimal). O salt é aleatório por usuário.
 async function gerarHash(senha) {
     const salt = crypto.randomBytes(16).toString("hex");
@@ -17,13 +33,18 @@ function paraPublico({ id, nomeUsuario, email, perfil, criadoEm }) {
 }
 
 async function criar(data) {
-    // TODO (próximos testes): validar os campos (senha, obrigatórios e formato do e-mail).
+    // TODO (próximos testes): validar os campos obrigatórios e o formato do e-mail.
+    if (!senhaValida(data.senha)) {
+        throw criarErro(
+            "A senha deve ter no mínimo 8 caracteres, com letras e números",
+            400
+        );
+    }
+
     const usuariosExistentes = await usuarioRepository.listar();
 
     if (usuariosExistentes.some((existente) => existente.email === data.email)) {
-        const error = new Error("Este e-mail já está em uso");
-        error.statusCode = 409;
-        throw error;
+        throw criarErro("Este e-mail já está em uso", 409);
     }
 
     if (
@@ -31,9 +52,7 @@ async function criar(data) {
             (existente) => existente.nomeUsuario === data.nomeUsuario
         )
     ) {
-        const error = new Error("Este nome de usuário já está em uso");
-        error.statusCode = 409;
-        throw error;
+        throw criarErro("Este nome de usuário já está em uso", 409);
     }
 
     const usuario = {
