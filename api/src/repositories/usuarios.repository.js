@@ -9,4 +9,14 @@ async function listar() {
   return JSON.parse(conteudo);
 }
 
-module.exports = { listar };
+async function criar(usuario) {
+  const usuarios = await listar();
+  usuarios.push(usuario);
+  await fs.writeFile(
+      caminhoDoArquivo(),
+      `${JSON.stringify(usuarios, null, 2)}\n`,
+      "utf8"
+  );
+}
+
+module.exports = { listar, criar };
