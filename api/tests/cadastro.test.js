@@ -65,4 +65,13 @@ describe("POST /usuarios (cadastro de usuário)", () => {
         expect(response.body.error).toBe("Este e-mail já está em uso");
         expect(usuarioRepository.criar).not.toHaveBeenCalled();
     });
+    it("nome de usuário já utilizado retorna 409", async () => {
+        const response = await request(app)
+            .post("/usuarios")
+            .send({ ...dadosValidos, nomeUsuario: usuarios[0].nomeUsuario });
+
+        expect(response.status).toBe(409);
+        expect(response.body.error).toBe("Este nome de usuário já está em uso");
+        expect(usuarioRepository.criar).not.toHaveBeenCalled();
+    });
 });
