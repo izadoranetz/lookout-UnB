@@ -4,6 +4,9 @@ const usuarioRepository = require("../repositories/usuarios.repository");
 
 const scrypt = promisify(crypto.scrypt);
 
+// Formato básico: algo@dominio.ext, sem espaços e com um único "@".
+const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function criarErro(mensagem, statusCode) {
     const error = new Error(mensagem);
     error.statusCode = statusCode;
@@ -37,7 +40,7 @@ function paraPublico({ id, nomeUsuario, email, perfil, criadoEm }) {
 }
 
 async function criar(data) {
-    // TODO (próximos testes): validar o formato do e-mail e normalizar espaços e maiúsculas.
+    // TODO (próximo teste): normalizar espaços e maiúsculas (e-mail e nome de usuário).
     if (
         !data ||
         typeof data !== "object" ||
@@ -46,6 +49,10 @@ async function criar(data) {
         !preenchido(data.senha)
     ) {
         throw criarErro("Preencha todos os campos obrigatórios", 400);
+    }
+
+    if (!FORMATO_EMAIL.test(data.email)) {
+        throw criarErro("Informe um e-mail válido", 400);
     }
 
     if (!senhaValida(data.senha)) {
