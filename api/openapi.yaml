@@ -20,7 +20,98 @@ paths:
                 $ref: "#/components/schemas/HealthResponse"
               example:
                 status: ok
+  /estatisticas:
+    get:
+      operationId: getEstatisticas
+      summary: Consulta estatísticas de ocorrências
+      parameters:
+        - name: regiaoId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: periodo
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - semana
+              - mes
+              - ano
+      responses:
+        "200":
+          description: Estatísticas da região e período
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /admin/relatorio:
+    get:
+      operationId: getRelatorioAdministrativo
+      summary: Gera relatório administrativo
+      parameters:
+        - name: inicio
+          in: query
+          required: false
+          description: Data inicial inclusiva no formato AAAA-MM-DD
+          schema:
+            type: string
+            format: date
+        - name: fim
+          in: query
+          required: false
+          description: Data final inclusiva no formato AAAA-MM-DD
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Relatório agregado do período
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Acesso restrito ao administrador
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
 components:
+  responses:
+    Unauthorized:
+      description: Usuário não autenticado
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    BadRequest:
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalError:
+      description: Falha ao processar a solicitação
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
   schemas:
     HealthResponse:
       type: object
@@ -31,3 +122,10 @@ components:
           type: string
           enum:
             - ok
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
