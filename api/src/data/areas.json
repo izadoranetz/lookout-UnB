@@ -1,0 +1,38 @@
+[
+  {
+    "id": "darcy-ribeiro",
+    "nome": "Campus Darcy Ribeiro",
+    "centro": {
+      "latitude": -15.76,
+      "longitude": -47.87
+    },
+    "raioM": 2500
+  },
+  {
+    "id": "gama",
+    "nome": "Campus Gama",
+    "centro": {
+      "latitude": -16.01,
+      "longitude": -48.06
+    },
+    "raioM": 2500
+  },
+  {
+    "id": "planaltina",
+    "nome": "Campus Planaltina",
+    "centro": {
+      "latitude": -15.601,
+      "longitude": -47.65
+    },
+    "raioM": 2500
+  },
+  {
+    "id": "ceilandia",
+    "nome": "Campus Ceilândia",
+    "centro": {
+      "latitude": -15.821,
+      "longitude": -48.106
+    },
+    "raioM": 2500
+  }
+]
