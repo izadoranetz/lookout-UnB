@@ -46,4 +46,14 @@ describe("POST /usuarios (cadastro de usuário)", () => {
         expect(gravado.senhaHash).not.toBe("");
         expect(JSON.stringify(gravado)).not.toContain(dadosValidos.senha);
     });
+    it("a resposta não devolve a senha nem o hash", async () => {
+        const response = await request(app).post("/usuarios").send(dadosValidos);
+
+        expect(response.status).toBe(201);
+        const camposComSenha = Object.keys(response.body).filter((campo) =>
+            /senha/i.test(campo)
+        );
+        expect(camposComSenha).toEqual([]);
+        expect(JSON.stringify(response.body)).not.toContain(dadosValidos.senha);
+    });
 });
