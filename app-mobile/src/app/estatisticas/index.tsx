@@ -8,25 +8,13 @@ import {
 } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  consultarEstatisticas,
-  ErroTecnicoError,
-  NaoAutenticadoError,
-} from "../../api/estatisticas";
-import type {
-  PeriodoEstatisticas,
-  RespostaEstatisticas,
-} from "../../api/estatisticas";
+import type { PeriodoEstatisticas } from "../../api/estatisticas";
 import ControleSegmentado from "../../components/ControleSegmentado";
 import EstadoLista from "../../components/EstadoLista";
 import GraficoBarras from "../../components/estatisticas/GraficoBarras";
 import TabelaRegioes from "../../components/estatisticas/TabelaRegioes";
 import { cores, espaco, raio } from "../../theme/tokens";
-import {
-  estatisticasAno,
-  estatisticasMes,
-  estatisticasSemana,
-} from "../../../test-support/estatisticas";
+import useEstatisticas from "../../hooks/useEstatisticas";
 
 const ROTA_LOGIN = "/entrar" as Href;
 const PERIODOS = ["Semana", "Mês", "Ano"] as const;
@@ -43,14 +31,6 @@ const PERIODOS_API: Record<RotuloPeriodo, PeriodoEstatisticas> = {
   Ano: "ano",
 };
 
-type DadosEstatisticas = Extract<RespostaEstatisticas, { vazio: false }>;
-
-const DADOS_PREVIEW: Record<PeriodoEstatisticas, DadosEstatisticas> = {
-  semana: estatisticasSemana,
-  mes: estatisticasMes,
-  ano: estatisticasAno,
-};
-
 function ehRotuloPeriodo(valor: string): valor is RotuloPeriodo {
   return PERIODOS.some((periodo) => periodo === valor);
 }
@@ -59,64 +39,21 @@ export default function PorRegiao() {
   const router = useRouter();
   const previaAtiva =
     __DEV__ && process.env.EXPO_PUBLIC_PREVIEW_ESTATISTICAS === "true";
-  const [carregando, setCarregando] = useState(true);
-  const [mensagemErro, setMensagemErro] = useState<string | null>(null);
-  const [mensagemVazia, setMensagemVazia] = useState<string | null>(null);
-  const [dados, setDados] = useState<DadosEstatisticas | null>(null);
   const [periodoSelecionado, setPeriodoSelecionado] =
     useState<RotuloPeriodo>("Mês");
-  const [tentativa, setTentativa] = useState(0);
   const [exibirTabela, setExibirTabela] = useState(false);
   const periodo = PERIODOS_API[periodoSelecionado];
+  const { estado, tentarNovamente } = useEstatisticas({
+    periodo,
+    previaAtiva,
+  });
+  const dados = estado.tipo === "ok" ? estado.dados : null;
 
   useEffect(() => {
-    let montado = true;
-
-    setCarregando(true);
-    setMensagemErro(null);
-    setMensagemVazia(null);
-    setDados(null);
-
-    if (previaAtiva) {
-      setDados(DADOS_PREVIEW[periodo]);
-      setCarregando(false);
-      return () => {
-        montado = false;
-      };
+    if (estado.tipo === "nao-autenticado") {
+      router.replace(ROTA_LOGIN);
     }
-
-    consultarEstatisticas({ periodo })
-      .then((resposta) => {
-        if (montado) {
-          if (resposta.vazio) {
-            setMensagemVazia(resposta.mensagem);
-          } else {
-            setDados(resposta);
-          }
-          setCarregando(false);
-        }
-      })
-      .catch((erro: unknown) => {
-        if (montado) {
-          if (erro instanceof NaoAutenticadoError) {
-            router.replace(ROTA_LOGIN);
-            return;
-          }
-
-          if (erro instanceof ErroTecnicoError) {
-            setMensagemErro(erro.message);
-          } else {
-            console.error(erro);
-            setMensagemErro("Não foi possível carregar as estatísticas.");
-          }
-          setCarregando(false);
-        }
-      });
-
-    return () => {
-      montado = false;
-    };
-  }, [periodo, previaAtiva, router, tentativa]);
+  }, [estado, router]);
 
   return (
     <SafeAreaView style={estilos.areaSegura}>
@@ -148,23 +85,21 @@ export default function PorRegiao() {
             Prévia local — dados de demonstração
           </Text>
         )}
-        {carregando && (
+        {estado.tipo === "carregando" && (
           <EstadoLista
             estado="carregando"
             mensagem="Carregando estatísticas..."
           />
         )}
-        {mensagemErro !== null && (
+        {estado.tipo === "erro" && (
           <EstadoLista
             estado="erro"
-            mensagem={mensagemErro}
-            aoTentarNovamente={() =>
-              setTentativa((valorAtual) => valorAtual + 1)
-            }
+            mensagem={estado.mensagem}
+            aoTentarNovamente={tentarNovamente}
           />
         )}
-        {mensagemVazia !== null && (
-          <EstadoLista estado="vazio" mensagem={mensagemVazia} />
+        {estado.tipo === "vazio" && (
+          <EstadoLista estado="vazio" mensagem={estado.mensagem} />
         )}
         {dados !== null && (
           <View style={estilos.resultados}>
