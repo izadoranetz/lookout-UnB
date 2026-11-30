@@ -1,6 +1,6 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { useRouter } from "expo-router";
-import Evolucao from "../../src/app/estatisticas/evolucao";
+import Estatisticas from "../../src/app/estatisticas";
 import { estatisticasMes } from "../../test-support/estatisticas";
 
 jest.mock("expo-router", () => ({
@@ -54,7 +54,8 @@ describe("Seleção de região na evolução (UC07-A1)", () => {
         }),
       } as Response);
 
-    const { getByRole } = await render(<Evolucao />);
+    const { getByRole } = await render(<Estatisticas />);
+    await fireEvent.press(getByRole("tab", { name: "Evolução" }));
 
     await waitFor(() =>
       expect(
@@ -87,7 +88,8 @@ describe("Seleção de região na evolução (UC07-A1)", () => {
       json: async () => estatisticasMes,
     } as Response);
 
-    const { getByLabelText, getByRole } = await render(<Evolucao />);
+    const { getByLabelText, getByRole } = await render(<Estatisticas />);
+    await fireEvent.press(getByRole("tab", { name: "Evolução" }));
 
     await waitFor(() =>
       expect(

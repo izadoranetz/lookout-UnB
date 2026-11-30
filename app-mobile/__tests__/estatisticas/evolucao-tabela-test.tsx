@@ -1,6 +1,6 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { useRouter } from "expo-router";
-import Evolucao from "../../src/app/estatisticas/evolucao";
+import Estatisticas from "../../src/app/estatisticas";
 import { estatisticasMes } from "../../test-support/estatisticas";
 
 jest.mock("expo-router", () => ({
@@ -50,7 +50,8 @@ describe("Tabela da evolução das estatísticas", () => {
       getByRole,
       getByText,
       queryByLabelText,
-    } = await render(<Evolucao />);
+    } = await render(<Estatisticas />);
+    await fireEvent.press(getByRole("tab", { name: "Evolução" }));
 
     await waitFor(() =>
       expect(getByLabelText(descricaoGrafico)).toBeTruthy(),

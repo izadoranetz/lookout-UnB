@@ -1,6 +1,6 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { useRouter } from "expo-router";
-import Evolucao from "../../src/app/estatisticas/evolucao";
+import Estatisticas from "../../src/app/estatisticas";
 import {
   estatisticasAno,
   estatisticasMes,
@@ -51,7 +51,8 @@ describe("Período da evolução das estatísticas", () => {
         }) as Response,
     );
 
-    const { getByRole, getByText } = await render(<Evolucao />);
+    const { getByRole, getByText } = await render(<Estatisticas />);
+    await fireEvent.press(getByRole("tab", { name: "Evolução" }));
 
     await waitFor(() =>
       expect(getByText("Ocorrências por dia")).toBeTruthy(),

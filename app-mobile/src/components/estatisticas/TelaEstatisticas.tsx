@@ -13,12 +13,16 @@ import type {
   EstatisticaRegiao,
   PeriodoEstatisticas,
 } from "../../api/estatisticas";
-import ControleSegmentado from "../../components/ControleSegmentado";
-import EstadoLista from "../../components/EstadoLista";
-import AbasEstatisticas from "../../components/estatisticas/AbasEstatisticas";
-import GraficoLinha from "../../components/estatisticas/GraficoLinha";
-import SeletorRegiao from "../../components/estatisticas/SeletorRegiao";
-import TabelaEvolucao from "../../components/estatisticas/TabelaEvolucao";
+import ControleSegmentado from "../ControleSegmentado";
+import EstadoLista from "../EstadoLista";
+import AbasEstatisticas, {
+  type AbaEstatisticas,
+} from "./AbasEstatisticas";
+import GraficoBarras from "./GraficoBarras";
+import GraficoLinha from "./GraficoLinha";
+import SeletorRegiao from "./SeletorRegiao";
+import TabelaEvolucao from "./TabelaEvolucao";
+import TabelaRegioes from "./TabelaRegioes";
 import {
   ehRotuloPeriodo,
   obterPeriodoEstatisticas,
@@ -26,11 +30,17 @@ import {
   PERIODOS_API,
   ROTULOS_PERIODO,
   type RotuloPeriodo,
-} from "../../components/estatisticas/periodoEstatisticas";
+} from "./periodoEstatisticas";
 import useEstatisticas from "../../hooks/useEstatisticas";
-import { cores, espaco } from "../../theme/tokens";
+import { cores, espaco, raio } from "../../theme/tokens";
 
 const ROTA_LOGIN = "/entrar" as Href;
+
+const ROTULOS_PERIODOS: Record<PeriodoEstatisticas, string> = {
+  semana: "Últimos 7 dias",
+  mes: "Últimos 30 dias",
+  ano: "Últimos 12 meses",
+};
 
 const TITULOS_EVOLUCAO: Record<PeriodoEstatisticas, string> = {
   semana: "Ocorrências por dia",
@@ -38,7 +48,7 @@ const TITULOS_EVOLUCAO: Record<PeriodoEstatisticas, string> = {
   ano: "Ocorrências por mês",
 };
 
-export default function Evolucao() {
+export default function TelaEstatisticas() {
   const router = ExpoRouter.useRouter();
   const parametrosRota =
     ExpoRouter.useLocalSearchParams?.<{
@@ -47,13 +57,16 @@ export default function Evolucao() {
     }>() ?? {};
   const previaAtiva =
     __DEV__ && process.env.EXPO_PUBLIC_PREVIEW_ESTATISTICAS === "true";
+  const [abaAtiva, setAbaAtiva] =
+    useState<AbaEstatisticas>("por-regiao");
   const [periodoSelecionado, setPeriodoSelecionado] =
     useState<RotuloPeriodo>(() => obterRotuloPeriodo(parametrosRota.periodo));
   const [regioes, setRegioes] = useState<EstatisticaRegiao[]>([]);
   const [regiaoIdSelecionada, setRegiaoIdSelecionada] = useState<
     string | undefined
   >(parametrosRota.regiaoId);
-  const [exibirTabela, setExibirTabela] = useState(false);
+  const [exibirTabelaRegioes, setExibirTabelaRegioes] = useState(false);
+  const [exibirTabelaEvolucao, setExibirTabelaEvolucao] = useState(false);
   const periodo =
     parametrosRota.periodo === undefined
       ? PERIODOS_API[periodoSelecionado]
@@ -68,10 +81,11 @@ export default function Evolucao() {
     previaAtiva,
     regiaoId: regiaoId ?? regiaoIdSelecionada,
   });
+  const dados = estado.tipo === "ok" ? estado.dados : null;
   const regiaoIdAtual =
     regiaoId ??
     regiaoIdSelecionada ??
-    (estado.tipo === "ok" ? estado.dados.regiao.id : undefined);
+    (dados === null ? undefined : dados.regiao.id);
   const regiaoAtual = regioes.find(
     (regiao) => regiao.regiaoId === regiaoIdAtual,
   );
@@ -100,20 +114,8 @@ export default function Evolucao() {
           <Text style={estilos.titulo}>Estatísticas</Text>
         </View>
         <AbasEstatisticas
-          abaAtiva="evolucao"
-          aoSelecionar={(aba) => {
-            if (aba === "por-regiao") {
-              router.navigate({
-                pathname: "/estatisticas",
-                params: {
-                  periodo,
-                  ...(regiaoIdAtual === undefined
-                    ? {}
-                    : { regiaoId: regiaoIdAtual }),
-                },
-              });
-            }
-          }}
+          abaAtiva={abaAtiva}
+          aoSelecionar={setAbaAtiva}
         />
         <View style={estilos.seletorPeriodo}>
           <ControleSegmentado
@@ -127,18 +129,25 @@ export default function Evolucao() {
             }}
           />
         </View>
-        {regioes.length > 0 && regiaoIdAtual !== undefined && (
-          <View style={estilos.seletorRegiao}>
-            <SeletorRegiao
-              regioes={regioes}
-              regiaoIdSelecionada={regiaoIdAtual}
-              aoSelecionar={(regiaoSelecionada) => {
-                setRegiaoIdSelecionada(regiaoSelecionada);
-                router.setParams?.({ regiaoId: regiaoSelecionada });
-              }}
-            />
-          </View>
+        {abaAtiva === "por-regiao" && previaAtiva && (
+          <Text style={estilos.avisoPreview}>
+            Prévia local — dados de demonstração
+          </Text>
         )}
+        {abaAtiva === "evolucao" &&
+          regioes.length > 0 &&
+          regiaoIdAtual !== undefined && (
+            <View style={estilos.seletorRegiao}>
+              <SeletorRegiao
+                regioes={regioes}
+                regiaoIdSelecionada={regiaoIdAtual}
+                aoSelecionar={(regiaoSelecionada) => {
+                  setRegiaoIdSelecionada(regiaoSelecionada);
+                  router.setParams?.({ regiaoId: regiaoSelecionada });
+                }}
+              />
+            </View>
+          )}
         {estado.tipo === "carregando" && (
           <EstadoLista
             estado="carregando"
@@ -155,32 +164,65 @@ export default function Evolucao() {
         {estado.tipo === "vazio" && (
           <EstadoLista estado="vazio" mensagem={estado.mensagem} />
         )}
-        {estado.tipo === "ok" && (
+        {dados !== null && abaAtiva === "por-regiao" && (
+          <View style={estilos.resultados}>
+            <Text style={estilos.tituloGrafico}>Ocorrências por região</Text>
+            <Text style={estilos.subtitulo}>
+              {ROTULOS_PERIODOS[dados.periodo]} ·{" "}
+              {dados.porRegiao.reduce(
+                (total, regiao) => total + regiao.total,
+                0,
+              )}{" "}
+              no total
+            </Text>
+            {exibirTabelaRegioes ? (
+              <TabelaRegioes
+                regioes={dados.porRegiao}
+                regiaoIdSelecionada={dados.regiao.id}
+              />
+            ) : (
+              <GraficoBarras
+                regioes={dados.porRegiao}
+                regiaoIdSelecionada={dados.regiao.id}
+              />
+            )}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                setExibirTabelaRegioes((valorAtual) => !valorAtual)
+              }
+              style={estilos.botaoVisualizacao}
+            >
+              <Text style={estilos.textoVisualizacao}>
+                {exibirTabelaRegioes ? "Ver como gráfico" : "Ver como tabela"}
+              </Text>
+            </Pressable>
+          </View>
+        )}
+        {dados !== null && abaAtiva === "evolucao" && (
           <View style={estilos.resultados}>
             <Text style={estilos.tituloGrafico}>
               {TITULOS_EVOLUCAO[periodo]}
             </Text>
             <Text style={estilos.subtitulo}>
-              {regiaoAtual?.nome ?? estado.dados.regiao.nome}
+              {regiaoAtual?.nome ?? dados.regiao.nome}
             </Text>
-            {exibirTabela ? (
-              <TabelaEvolucao
-                pontos={estado.dados.evolucao}
-                periodo={periodo}
-              />
+            {exibirTabelaEvolucao ? (
+              <TabelaEvolucao pontos={dados.evolucao} periodo={periodo} />
             ) : (
-              <GraficoLinha
-                pontos={estado.dados.evolucao}
-                periodo={periodo}
-              />
+              <GraficoLinha pontos={dados.evolucao} periodo={periodo} />
             )}
             <Pressable
               accessibilityRole="button"
-              onPress={() => setExibirTabela((valorAtual) => !valorAtual)}
+              onPress={() =>
+                setExibirTabelaEvolucao((valorAtual) => !valorAtual)
+              }
               style={estilos.botaoVisualizacao}
             >
               <Text style={estilos.textoVisualizacao}>
-                {exibirTabela ? "Ver como gráfico" : "Ver como tabela"}
+                {exibirTabelaEvolucao
+                  ? "Ver como gráfico"
+                  : "Ver como tabela"}
               </Text>
             </Pressable>
           </View>
@@ -223,6 +265,16 @@ const estilos = StyleSheet.create({
   seletorPeriodo: {
     paddingHorizontal: espaco.lg,
     paddingTop: espaco.md,
+  },
+  avisoPreview: {
+    marginHorizontal: espaco.lg,
+    marginTop: espaco.md,
+    padding: espaco.sm,
+    color: cores.textoSecundario,
+    backgroundColor: cores.tinta,
+    borderRadius: raio.campo,
+    fontSize: 14,
+    lineHeight: 20,
   },
   seletorRegiao: {
     paddingHorizontal: espaco.lg,

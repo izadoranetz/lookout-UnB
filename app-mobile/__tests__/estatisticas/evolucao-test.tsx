@@ -1,6 +1,6 @@
-import { render, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { useRouter } from "expo-router";
-import Evolucao from "../../src/app/estatisticas/evolucao";
+import Estatisticas from "../../src/app/estatisticas";
 import { estatisticasMes } from "../../test-support/estatisticas";
 
 jest.mock("expo-router", () => ({
@@ -42,7 +42,10 @@ describe("Evolução das estatísticas (UC07, US12)", () => {
       json: async () => estatisticasMes,
     } as Response);
 
-    const { getByLabelText, getByText } = await render(<Evolucao />);
+    const { getByLabelText, getByRole, getByText } = await render(
+      <Estatisticas />,
+    );
+    await fireEvent.press(getByRole("tab", { name: "Evolução" }));
 
     await waitFor(() =>
       expect(getByText("Ocorrências por dia")).toBeTruthy(),
