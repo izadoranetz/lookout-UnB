@@ -1,41 +1,25 @@
-
-const path = require('node:path');
-
 const {
   criarRepositorioConfiguracoes,
-} = require('./configuracoesRepository');
-
+} = require("./configuracoesRepository");
+const {
+  criarRepositorioConfiguracoesPadrao,
+} = require("./configuracoesBase");
 const {
   criarServicoConfiguracoes,
-} = require('./configuracoesAdmin');
-
+} = require("./configuracoesAdmin");
 const {
   criarRouterConfiguracoes,
-} = require('./routesConfiguracoes');
+} = require("./routesConfiguracoes");
 
-function criarModuloConfiguracoes({
-  caminhoArquivo = path.join(
-    __dirname,
-    '../../data/configuracoes.json'
-  ),
-} = {}) {
-  const repositorio =
-    criarRepositorioConfiguracoes(
-      caminhoArquivo
-    );
+function criarModuloConfiguracoes({ caminhoArquivo } = {}) {
+  const repositorio = caminhoArquivo === undefined
+    ? criarRepositorioConfiguracoesPadrao()
+    : criarRepositorioConfiguracoes(caminhoArquivo);
 
-  const servico = criarServicoConfiguracoes({
-    repositorio,
-  });
+  const servico = criarServicoConfiguracoes({ repositorio });
+  const router = criarRouterConfiguracoes(servico);
 
-  const router =
-    criarRouterConfiguracoes(servico);
-
-  return {
-    router,
-    servico,
-    repositorio,
-  };
+  return { router, servico, repositorio };
 }
 
 module.exports = { criarModuloConfiguracoes };

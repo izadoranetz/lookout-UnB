@@ -1,4 +1,3 @@
-
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
@@ -6,7 +5,10 @@ const { randomUUID } = require('node:crypto');
 // Controla as operações simultâneas por arquivo.
 const filas = new Map();
 
-function criarRepositorioConfiguracoes(caminhoArquivo) {
+function criarRepositorioConfiguracoes(
+  caminhoArquivo,
+  { lerInicial = () => ({ tipos: [], areas: [] }) } = {}
+) {
   const arquivo = path.resolve(caminhoArquivo);
 
   async function ler() {
@@ -15,14 +17,11 @@ function criarRepositorioConfiguracoes(caminhoArquivo) {
     try {
       conteudo = await fs.readFile(arquivo, 'utf8');
     } catch (erro) {
-      if (erro.code === 'ENOENT') {
-        return {
-          tipos: [],
-          areas: [],
-        };
+      if (erro.code !== 'ENOENT') {
+        throw erro;
       }
 
-      throw erro;
+      conteudo = JSON.stringify(await lerInicial());
     }
 
     const estado = JSON.parse(conteudo);

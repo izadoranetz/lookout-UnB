@@ -1,12 +1,13 @@
-const fs = require("node:fs/promises");
-const path = require("node:path");
+const {
+  criarRepositorioConfiguracoesPadrao,
+} = require("../modules/admin/configuracoesBase");
 
 async function listar() {
-  const dataDir =
-    process.env.DATA_DIR || path.join(__dirname, "..", "data");
-  const dataFile = path.join(dataDir, "tipos.json");
-  const conteudo = await fs.readFile(dataFile, "utf8");
-  return JSON.parse(conteudo);
+  const { tipos } =
+    await criarRepositorioConfiguracoesPadrao().ler();
+
+  // Mantém os tipos desativados para os relatórios históricos.
+  return tipos.map((tipo) => tipo.nome);
 }
 
 module.exports = { listar };
