@@ -22,6 +22,7 @@ type Ocorrencia = {
   latitude: number | null;
   longitude: number | null;
   criadaEm: string;
+  nomeUsuario: string | null;
 };
 
 // vai pro Centro de Brasília se a permissão de localização for negada

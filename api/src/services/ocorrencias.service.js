@@ -1,5 +1,6 @@
 const crypto = require("node:crypto");
 const ocorrenciaRepository = require("../repositories/ocorrencias.repository");
+const usuarioRepository = require("../repositories/usuarios.repository");
 
 const allowedTypes = [
   "Iluminação",
@@ -9,7 +10,7 @@ const allowedTypes = [
   "Outro",
 ];
 
-async function criar(data) {
+async function criar(data, nomeUsuario = null) {
   if (!data || typeof data !== "object") {
     const error = new Error("Dados da ocorrência são obrigatórios");
     error.statusCode = 400;
@@ -32,6 +33,19 @@ async function criar(data) {
     throw error;
   }
 
+  let nomeUsuarioAssociado = null;
+  if (nomeUsuario) {
+    const usuario = await usuarioRepository.obterPorNomeUsuario(
+      String(nomeUsuario).trim(),
+    );
+    if (!usuario) {
+      const error = new Error("Usuário não encontrado");
+      error.statusCode = 400;
+      throw error;
+    }
+    nomeUsuarioAssociado = usuario.nomeUsuario;
+  }
+
   const dataAtual = new Date().toISOString();
   const ocorrencia = {
     id: crypto.randomUUID(),
@@ -40,6 +54,7 @@ async function criar(data) {
     latitude: typeof data.latitude === "number" ? data.latitude : null,
     longitude: typeof data.longitude === "number" ? data.longitude : null,
     criadaEm: dataAtual,
+    nomeUsuario: nomeUsuarioAssociado,
   };
 
   await ocorrenciaRepository.criar(ocorrencia);
