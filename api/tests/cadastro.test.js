@@ -115,4 +115,16 @@ describe("POST /usuarios (cadastro de usuário)", () => {
         expect(response.body.error).toBe("Preencha todos os campos obrigatórios");
         expect(usuarioRepository.criar).not.toHaveBeenCalled();
     });
+    it.each(["joana@@unb.br", "joana.unb.br", "joana@", "@unb.br"])(
+        "e-mail fora do padrão (%s) retorna 400",
+        async (email) => {
+            const response = await request(app)
+                .post("/usuarios")
+                .send({ ...dadosValidos, email });
+
+            expect(response.status).toBe(400);
+            expect(response.body.error).toBe("Informe um e-mail válido");
+            expect(usuarioRepository.criar).not.toHaveBeenCalled();
+        }
+    );
 });
