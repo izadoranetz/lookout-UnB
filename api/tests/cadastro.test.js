@@ -89,4 +89,30 @@ describe("POST /usuarios (cadastro de usuário)", () => {
         );
         expect(usuarioRepository.criar).not.toHaveBeenCalled();
     });
+    it.each([
+        ["nomeUsuario", undefined],
+        ["email", undefined],
+        ["senha", undefined],
+        ["nomeUsuario", "   "],
+        ["email", ""],
+    ])(
+        "campo obrigatório ausente ou em branco (%s: %p) retorna 400",
+        async (campo, valor) => {
+            const response = await request(app)
+                .post("/usuarios")
+                .send({ ...dadosValidos, [campo]: valor });
+
+            expect(response.status).toBe(400);
+            expect(response.body.error).toBe("Preencha todos os campos obrigatórios");
+            expect(usuarioRepository.criar).not.toHaveBeenCalled();
+        }
+    );
+
+    it("requisição sem corpo retorna 400", async () => {
+        const response = await request(app).post("/usuarios");
+
+        expect(response.status).toBe(400);
+        expect(response.body.error).toBe("Preencha todos os campos obrigatórios");
+        expect(usuarioRepository.criar).not.toHaveBeenCalled();
+    });
 });
