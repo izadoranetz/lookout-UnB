@@ -17,7 +17,15 @@ function paraPublico({ id, nomeUsuario, email, perfil, criadoEm }) {
 }
 
 async function criar(data) {
-    // TODO (próximos testes): validar os campos e checar duplicidade.
+    // TODO (próximos testes): validar os campos e checar nome de usuário repetido.
+    const usuariosExistentes = await usuarioRepository.listar();
+
+    if (usuariosExistentes.some((existente) => existente.email === data.email)) {
+        const error = new Error("Este e-mail já está em uso");
+        error.statusCode = 409;
+        throw error;
+    }
+
     const usuario = {
         id: crypto.randomUUID(),
         nomeUsuario: data.nomeUsuario,
