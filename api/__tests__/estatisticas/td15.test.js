@@ -2,11 +2,13 @@ jest.mock("../../src/repositories/usuarios.repository");
 jest.mock("../../src/repositories/ocorrencias.repository");
 jest.mock("../../src/repositories/areas.repository");
 jest.mock("../../src/repositories/eventos.repository");
+jest.mock("../../src/repositories/tipos.repository");
 
 const usuarioRepository = require("../../src/repositories/usuarios.repository");
 const ocorrenciaRepository = require("../../src/repositories/ocorrencias.repository");
 const areaRepository = require("../../src/repositories/areas.repository");
 const eventoRepository = require("../../src/repositories/eventos.repository");
+const tiposRepository = require("../../src/repositories/tipos.repository");
 const estatisticasService = require("../../src/services/estatisticas.service");
 const fixtures = require("../../test-support/fixtures");
 
@@ -81,6 +83,13 @@ describe("TD15 - Gerar relatório (UC12, US14)", () => {
     ocorrenciaRepository.listar.mockResolvedValue(fixtures.ocorrencias);
     areaRepository.listar.mockResolvedValue(fixtures.areas);
     eventoRepository.listar.mockResolvedValue(fixtures.eventos);
+    tiposRepository.listar.mockResolvedValue([
+      "Iluminação",
+      "Infraestrutura",
+      "Segurança",
+      "Limpeza",
+      "Outro",
+    ]);
 
     await expect(
       estatisticasService.gerarRelatorio({
@@ -97,6 +106,7 @@ describe("TD15 - Gerar relatório (UC12, US14)", () => {
     expect(ocorrenciaRepository.listar).toHaveBeenCalledTimes(1);
     expect(areaRepository.listar).toHaveBeenCalledTimes(1);
     expect(eventoRepository.listar).toHaveBeenCalledTimes(1);
+    expect(tiposRepository.listar).toHaveBeenCalledTimes(1);
     expect(eventoRepository.criar).not.toHaveBeenCalled();
   });
 
@@ -105,6 +115,13 @@ describe("TD15 - Gerar relatório (UC12, US14)", () => {
     ocorrenciaRepository.listar.mockResolvedValue(fixtures.ocorrencias);
     areaRepository.listar.mockResolvedValue(fixtures.areas);
     eventoRepository.listar.mockResolvedValue(fixtures.eventos);
+    tiposRepository.listar.mockResolvedValue([
+      "Outro",
+      "Limpeza",
+      "Segurança",
+      "Infraestrutura",
+      "Iluminação",
+    ]);
 
     await expect(
       estatisticasService.gerarRelatorio({
@@ -120,11 +137,11 @@ describe("TD15 - Gerar relatório (UC12, US14)", () => {
       ocorrencias: {
         total: 5,
         porTipo: [
-          { tipo: "Iluminação", total: 1 },
-          { tipo: "Infraestrutura", total: 2 },
-          { tipo: "Segurança", total: 1 },
-          { tipo: "Limpeza", total: 1 },
           { tipo: "Outro", total: 0 },
+          { tipo: "Limpeza", total: 1 },
+          { tipo: "Segurança", total: 1 },
+          { tipo: "Infraestrutura", total: 2 },
+          { tipo: "Iluminação", total: 1 },
         ],
         porStatus: [
           { status: "aberta", total: 3 },
@@ -143,6 +160,7 @@ describe("TD15 - Gerar relatório (UC12, US14)", () => {
     expect(ocorrenciaRepository.listar).toHaveBeenCalledTimes(1);
     expect(areaRepository.listar).toHaveBeenCalledTimes(1);
     expect(eventoRepository.listar).toHaveBeenCalledTimes(1);
+    expect(tiposRepository.listar).toHaveBeenCalledTimes(1);
     expect(eventoRepository.criar).not.toHaveBeenCalled();
   });
 });
