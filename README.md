@@ -19,6 +19,16 @@ npm run dev
 
 A API ficará disponível na porta `3000`. Para verificar se está funcionando, acesse `http://localhost:3000/health`; a resposta esperada é `{"status":"ok"}`.
 
+### Executar os testes da API
+
+Na pasta `api`, execute:
+
+```bash
+npm test
+```
+
+Os testes usam Jest e Supertest para validar as rotas HTTP sem iniciar o servidor nem modificar os dados persistidos.
+
 ## Executar o app mobile
 
 ### Celular físico
@@ -40,3 +50,19 @@ npx expo start
 ```
 
 Abra o Expo Go no celular e escaneie o QR code exibido. Para confirmar a conexão com a API, abra `http://{SEU_IPV4}:3000/health` no navegador do celular, substituindo o IP pelo endereço do computador. Se a página não abrir, confira se ambos estão na mesma rede e se o Firewall do Windows permite o acesso do Node.js à rede privada e à porta `3000`.
+
+### Executar os testes do app mobile
+
+Na pasta `app-mobile`, execute:
+
+```bash
+npm test
+```
+
+Para gerar o relatório de cobertura:
+
+```bash
+npm run test:coverage
+```
+
+O relatório HTML fica em `app-mobile/coverage/lcov-report/index.html`. Os testes usam mocks para localização, mapa, alertas e chamadas à API.

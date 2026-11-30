@@ -1,0 +1,196 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
+import {
+  render,
+  waitFor,
+  userEvent,
+} from "@testing-library/react-native";
+import * as Location from "expo-location";
+import { Alert } from "react-native";
+
+import Mapa from "../src/app";
+
+jest.mock("expo-location", () => ({
+  PermissionStatus: {
+    GRANTED: "granted",
+    DENIED: "denied",
+    UNDETERMINED: "undetermined",
+  },
+  requestForegroundPermissionsAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn(),
+}));
+
+jest.mock("react-native-maps", () => ({
+  __esModule: true,
+  default: "View",
+}));
+
+const mockFetch = jest.fn<typeof fetch>();
+
+function jsonResponse(body: unknown, ok = true) {
+  return {
+    ok,
+    json: async () => body,
+  } as Response;
+}
+
+async function openRegistrationForm() {
+  const ui = await render(<Mapa />);
+  const user = userEvent.setup();
+
+  await ui.findByText("☰");
+  await user.press(ui.getByRole("button", { name: "Abrir menu" }));
+  await user.press(
+    await ui.findByRole("button", { name: "Registrar ocorrência" }),
+  );
+  await ui.findByText("Nova ocorrência");
+  return { ui, user };
+}
+
+describe("tela de registro de ocorrências", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    jest
+      .mocked(Location.requestForegroundPermissionsAsync)
+      .mockResolvedValue({
+        status: Location.PermissionStatus.GRANTED,
+        granted: true,
+        expires: "never",
+        canAskAgain: true,
+      });
+    jest.mocked(Location.getCurrentPositionAsync).mockResolvedValue({
+      coords: {
+        latitude: -15.8,
+        longitude: -48.0,
+        altitude: 0,
+        accuracy: 5,
+        altitudeAccuracy: 5,
+        heading: 0,
+        speed: 0,
+      },
+      timestamp: Date.now(),
+    });
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValue(jsonResponse({}));
+    Object.defineProperty(globalThis, "fetch", {
+      configurable: true,
+      writable: true,
+      value: mockFetch,
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("valida o tipo e a descrição antes de enviar", async () => {
+    const { ui, user } = await openRegistrationForm();
+
+    await user.press(ui.getByRole("button", { name: "Salvar" }));
+    expect(Alert.alert).toHaveBeenCalledWith(
+      "Selecione o tipo",
+      "Escolha o tipo da ocorrência.",
+    );
+
+    await user.press(ui.getByRole("button", { name: "Infraestrutura" }));
+    await user.type(
+      ui.getByPlaceholderText("Descreva a ocorrência"),
+      "   ",
+    );
+    await user.press(ui.getByRole("button", { name: "Salvar" }));
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      "Informe a descrição",
+      "Descreva o que aconteceu.",
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("envia os dados da ocorrência e confirma o sucesso", async () => {
+    const { ui, user } = await openRegistrationForm();
+    await user.press(ui.getByRole("button", { name: "Limpeza" }));
+    await user.type(
+      ui.getByPlaceholderText("Descreva a ocorrência"),
+      "  Lixo acumulado  ",
+    );
+    await user.press(ui.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => {
+      expect(Alert.alert).toHaveBeenCalledWith(
+        "Ocorrência registrada",
+        "Sua ocorrência foi salva.",
+      );
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/ocorrencias$/),
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tipo: "Limpeza",
+          descricao: "Lixo acumulado",
+          latitude: -15.8,
+          longitude: -48.0,
+        }),
+      }),
+    );
+  });
+
+  it("mostra o erro retornado pela API", async () => {
+    mockFetch.mockResolvedValue(
+      jsonResponse({ error: "Descrição muito curta" }, false),
+    );
+    const { ui, user } = await openRegistrationForm();
+    await user.press(ui.getByRole("button", { name: "Segurança" }));
+    await user.type(
+      ui.getByPlaceholderText("Descreva a ocorrência"),
+      "Portão aberto",
+    );
+    await user.press(ui.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => {
+      expect(Alert.alert).toHaveBeenCalledWith("Erro", "Descrição muito curta");
+    });
+  });
+
+  it("usa a posição padrão quando a permissão de localização é negada", async () => {
+    jest
+      .mocked(Location.requestForegroundPermissionsAsync)
+      .mockResolvedValue({
+        status: Location.PermissionStatus.DENIED,
+        granted: false,
+        expires: "never",
+        canAskAgain: true,
+      });
+    const { ui, user } = await openRegistrationForm();
+    await user.press(ui.getByRole("button", { name: "Outro" }));
+    await user.type(
+      ui.getByPlaceholderText("Descreva a ocorrência"),
+      "Ocorrência sem localização precisa",
+    );
+    await user.press(ui.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(mockFetch).toHaveBeenCalled());
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/ocorrencias$/),
+      expect.objectContaining({
+        body: JSON.stringify({
+          tipo: "Outro",
+          descricao: "Ocorrência sem localização precisa",
+          latitude: -15.7801,
+          longitude: -47.9292,
+        }),
+      }),
+    );
+    expect(Location.getCurrentPositionAsync).not.toHaveBeenCalled();
+  });
+});

@@ -141,7 +141,12 @@ export default function Mapa() {
         showsMyLocationButton
       />
 
-      <Pressable style={styles.botaoMenu} onPress={() => setMenuAberto(true)}>
+      <Pressable
+        accessibilityLabel="Abrir menu"
+        accessibilityRole="button"
+        style={styles.botaoMenu}
+        onPress={() => setMenuAberto(true)}
+      >
         <Text style={styles.botaoMenuTexto}>☰</Text>
       </Pressable>
 
@@ -157,6 +162,7 @@ export default function Mapa() {
         >
           <View style={styles.menu}>
             <Pressable
+              accessibilityRole="button"
               style={styles.item}
               onPress={() => opcaoMenu("Registrar ocorrência")}
             >
@@ -201,6 +207,7 @@ export default function Mapa() {
                   return (
                     <Pressable
                       key={opcao}
+                      accessibilityRole="button"
                       style={[
                         styles.tipo,
                         selecionado && styles.tipoSelecionado,
@@ -232,6 +239,7 @@ export default function Mapa() {
 
               <View style={styles.acoes}>
                 <Pressable
+                  accessibilityRole="button"
                   style={styles.botaoCancelar}
                   onPress={() => setRegistroAberto(false)}
                   disabled={salvando}
@@ -239,6 +247,7 @@ export default function Mapa() {
                   <Text style={styles.botaoCancelarTexto}>Cancelar</Text>
                 </Pressable>
                 <Pressable
+                  accessibilityRole="button"
                   style={[
                     styles.botaoSalvar,
                     salvando && styles.botaoDesabilitado,
