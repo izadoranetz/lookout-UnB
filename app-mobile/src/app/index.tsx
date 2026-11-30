@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { router } from "expo-router";
 import MapView from "react-native-maps";
 
 type Ocorrencia = {
@@ -222,6 +223,15 @@ export default function Mapa() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
+              style={styles.item}
+              onPress={() => {
+                setMenuAberto(false);
+                router.push("/estatisticas");
+              }}
+            >
+              <Text style={styles.itemTexto}>Estatísticas</Text>
+            </Pressable>
+            <Pressable
               style={styles.item}
               onPress={() => opcaoMenu("Histórico de ocorrências")}
             >
