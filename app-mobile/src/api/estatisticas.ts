@@ -12,6 +12,13 @@ export class NaoAutenticadoError extends Error {
   }
 }
 
+export class ErroTecnicoError extends Error {
+  constructor() {
+    super("Não foi possível carregar as estatísticas.");
+    this.name = "ErroTecnicoError";
+  }
+}
+
 export async function consultarEstatisticas({
   periodo,
   regiaoId,
@@ -21,11 +28,20 @@ export async function consultarEstatisticas({
     parametros.push(`regiaoId=${encodeURIComponent(regiaoId)}`);
   }
 
-  const response = await fetch(
-    `${obterUrlApi()}/estatisticas?${parametros.join("&")}`,
-  );
+  let response: Response;
+  try {
+    response = await fetch(
+      `${obterUrlApi()}/estatisticas?${parametros.join("&")}`,
+    );
+  } catch {
+    throw new ErroTecnicoError();
+  }
+
   if (response.status === 401) {
     throw new NaoAutenticadoError();
+  }
+  if (!response.ok) {
+    throw new ErroTecnicoError();
   }
 
   return response;

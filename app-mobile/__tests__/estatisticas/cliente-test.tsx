@@ -48,4 +48,30 @@ describe("Cliente de estatísticas", () => {
       consultarEstatisticas({ periodo: "mes" }),
     ).rejects.toMatchObject({ name: "NaoAutenticadoError" });
   });
+
+  it("TD13-R2 (cliente): falha de rede e status 500 lançam ErroTecnicoError", async () => {
+    process.env.EXPO_PUBLIC_API_URL = "https://api.lookout.test";
+    jest
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new Error("Falha de rede"))
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => ({ error: "Erro interno" }),
+      } as Response);
+
+    const resultados = await Promise.allSettled([
+      consultarEstatisticas({ periodo: "mes" }),
+      consultarEstatisticas({ periodo: "ano" }),
+    ]);
+
+    expect(resultados[0]).toMatchObject({
+      status: "rejected",
+      reason: { name: "ErroTecnicoError" },
+    });
+    expect(resultados[1]).toMatchObject({
+      status: "rejected",
+      reason: { name: "ErroTecnicoError" },
+    });
+  });
 });
