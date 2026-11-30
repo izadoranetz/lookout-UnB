@@ -1,10 +1,17 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { consultarEstatisticas } from "../../api/estatisticas";
+import { useRouter, type Href } from "expo-router";
+import {
+  consultarEstatisticas,
+  NaoAutenticadoError,
+} from "../../api/estatisticas";
 import EstadoLista from "../../components/EstadoLista";
 import { cores } from "../../theme/tokens";
 
+const ROTA_LOGIN = "/entrar" as Href;
+
 export default function PorRegiao() {
+  const router = useRouter();
   const [carregando, setCarregando] = useState(true);
 
   useEffect(() => {
@@ -18,6 +25,11 @@ export default function PorRegiao() {
       })
       .catch((erro: unknown) => {
         if (montado) {
+          if (erro instanceof NaoAutenticadoError) {
+            router.replace(ROTA_LOGIN);
+            return;
+          }
+
           console.error(erro);
           setCarregando(false);
         }
@@ -26,7 +38,7 @@ export default function PorRegiao() {
     return () => {
       montado = false;
     };
-  }, []);
+  }, [router]);
 
   return (
     <View style={estilos.container}>
