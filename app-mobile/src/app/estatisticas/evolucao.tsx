@@ -12,6 +12,7 @@ import type {
   EstatisticaRegiao,
   PeriodoEstatisticas,
 } from "../../api/estatisticas";
+import ControleSegmentado from "../../components/ControleSegmentado";
 import EstadoLista from "../../components/EstadoLista";
 import GraficoLinha from "../../components/estatisticas/GraficoLinha";
 import SeletorRegiao from "../../components/estatisticas/SeletorRegiao";
@@ -19,23 +20,38 @@ import useEstatisticas from "../../hooks/useEstatisticas";
 import { cores, espaco } from "../../theme/tokens";
 
 const ROTA_LOGIN = "/entrar" as Href;
-const PERIODO: PeriodoEstatisticas = "mes";
+const PERIODOS = ["Semana", "Mês", "Ano"] as const;
+type RotuloPeriodo = (typeof PERIODOS)[number];
+
+const PERIODOS_API: Record<RotuloPeriodo, PeriodoEstatisticas> = {
+  Semana: "semana",
+  Mês: "mes",
+  Ano: "ano",
+};
+
 const TITULOS_EVOLUCAO: Record<PeriodoEstatisticas, string> = {
   semana: "Ocorrências por dia",
   mes: "Ocorrências por dia",
   ano: "Ocorrências por mês",
 };
 
+function ehRotuloPeriodo(valor: string): valor is RotuloPeriodo {
+  return PERIODOS.some((periodo) => periodo === valor);
+}
+
 export default function Evolucao() {
   const router = useRouter();
   const previaAtiva =
     __DEV__ && process.env.EXPO_PUBLIC_PREVIEW_ESTATISTICAS === "true";
+  const [periodoSelecionado, setPeriodoSelecionado] =
+    useState<RotuloPeriodo>("Mês");
   const [regioes, setRegioes] = useState<EstatisticaRegiao[]>([]);
   const [regiaoIdSelecionada, setRegiaoIdSelecionada] = useState<
     string | undefined
   >();
+  const periodo = PERIODOS_API[periodoSelecionado];
   const { estado, tentarNovamente } = useEstatisticas({
-    periodo: PERIODO,
+    periodo,
     previaAtiva,
     regiaoId: regiaoIdSelecionada,
   });
@@ -69,6 +85,17 @@ export default function Evolucao() {
           </Pressable>
           <Text style={estilos.titulo}>Estatísticas</Text>
         </View>
+        <View style={estilos.seletorPeriodo}>
+          <ControleSegmentado
+            opcoes={PERIODOS}
+            valorAtivo={periodoSelecionado}
+            onChange={(valor) => {
+              if (ehRotuloPeriodo(valor)) {
+                setPeriodoSelecionado(valor);
+              }
+            }}
+          />
+        </View>
         {regioes.length > 0 && regiaoIdAtual !== undefined && (
           <View style={estilos.seletorRegiao}>
             <SeletorRegiao
@@ -97,14 +124,14 @@ export default function Evolucao() {
         {estado.tipo === "ok" && (
           <View style={estilos.resultados}>
             <Text style={estilos.tituloGrafico}>
-              {TITULOS_EVOLUCAO[PERIODO]}
+              {TITULOS_EVOLUCAO[periodo]}
             </Text>
             <Text style={estilos.subtitulo}>
               {regiaoAtual?.nome ?? estado.dados.regiao.nome}
             </Text>
             <GraficoLinha
               pontos={estado.dados.evolucao}
-              periodo={PERIODO}
+              periodo={periodo}
             />
           </View>
         )}
@@ -142,6 +169,10 @@ const estilos = StyleSheet.create({
     fontSize: 28,
     lineHeight: 34,
     fontWeight: "700",
+  },
+  seletorPeriodo: {
+    paddingHorizontal: espaco.lg,
+    paddingTop: espaco.md,
   },
   seletorRegiao: {
     paddingHorizontal: espaco.lg,
