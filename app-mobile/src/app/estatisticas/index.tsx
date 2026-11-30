@@ -20,6 +20,7 @@ import type {
 import ControleSegmentado from "../../components/ControleSegmentado";
 import EstadoLista from "../../components/EstadoLista";
 import GraficoBarras from "../../components/estatisticas/GraficoBarras";
+import TabelaRegioes from "../../components/estatisticas/TabelaRegioes";
 import { cores, espaco, raio } from "../../theme/tokens";
 import {
   estatisticasAno,
@@ -65,6 +66,7 @@ export default function PorRegiao() {
   const [periodoSelecionado, setPeriodoSelecionado] =
     useState<RotuloPeriodo>("Mês");
   const [tentativa, setTentativa] = useState(0);
+  const [exibirTabela, setExibirTabela] = useState(false);
   const periodo = PERIODOS_API[periodoSelecionado];
 
   useEffect(() => {
@@ -175,10 +177,26 @@ export default function PorRegiao() {
               )}{" "}
               no total
             </Text>
-            <GraficoBarras
-              regioes={dados.porRegiao}
-              regiaoIdSelecionada={dados.regiao.id}
-            />
+            {exibirTabela ? (
+              <TabelaRegioes
+                regioes={dados.porRegiao}
+                regiaoIdSelecionada={dados.regiao.id}
+              />
+            ) : (
+              <GraficoBarras
+                regioes={dados.porRegiao}
+                regiaoIdSelecionada={dados.regiao.id}
+              />
+            )}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setExibirTabela((valorAtual) => !valorAtual)}
+              style={estilos.botaoVisualizacao}
+            >
+              <Text style={estilos.textoVisualizacao}>
+                {exibirTabela ? "Ver como gráfico" : "Ver como tabela"}
+              </Text>
+            </Pressable>
           </View>
         )}
       </ScrollView>
@@ -247,5 +265,18 @@ const estilos = StyleSheet.create({
     lineHeight: 20,
     marginTop: espaco.xs,
     marginBottom: espaco.lg,
+  },
+  botaoVisualizacao: {
+    minHeight: 44,
+    alignSelf: "flex-start",
+    justifyContent: "center",
+    marginTop: espaco.md,
+  },
+  textoVisualizacao: {
+    color: cores.primaria,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "600",
+    textDecorationLine: "underline",
   },
 });
