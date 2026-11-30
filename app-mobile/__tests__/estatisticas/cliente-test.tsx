@@ -35,4 +35,17 @@ describe("Cliente de estatísticas", () => {
       "https://api.lookout.test/estatisticas?periodo=semana",
     );
   });
+
+  it("TD13-R1 (cliente): 401 lança NaoAutenticadoError", async () => {
+    process.env.EXPO_PUBLIC_API_URL = "https://api.lookout.test";
+    jest.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: "Usuário não autenticado" }),
+    } as Response);
+
+    await expect(
+      consultarEstatisticas({ periodo: "mes" }),
+    ).rejects.toMatchObject({ name: "NaoAutenticadoError" });
+  });
 });

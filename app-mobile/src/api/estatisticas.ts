@@ -5,6 +5,13 @@ type ParametrosConsulta = {
   regiaoId?: string;
 };
 
+export class NaoAutenticadoError extends Error {
+  constructor() {
+    super("Usuário não autenticado");
+    this.name = "NaoAutenticadoError";
+  }
+}
+
 export async function consultarEstatisticas({
   periodo,
   regiaoId,
@@ -14,7 +21,12 @@ export async function consultarEstatisticas({
     parametros.push(`regiaoId=${encodeURIComponent(regiaoId)}`);
   }
 
-  return fetch(
+  const response = await fetch(
     `${obterUrlApi()}/estatisticas?${parametros.join("&")}`,
   );
+  if (response.status === 401) {
+    throw new NaoAutenticadoError();
+  }
+
+  return response;
 }
