@@ -20,7 +20,8 @@ import type {
 import ControleSegmentado from "../../components/ControleSegmentado";
 import EstadoLista from "../../components/EstadoLista";
 import GraficoBarras from "../../components/estatisticas/GraficoBarras";
-import { cores, espaco } from "../../theme/tokens";
+import { cores, espaco, raio } from "../../theme/tokens";
+import { estatisticasMes } from "../../../test-support/estatisticas";
 
 const ROTA_LOGIN = "/entrar" as Href;
 const PERIODOS = ["Semana", "Mês", "Ano"] as const;
@@ -34,6 +35,8 @@ type DadosEstatisticas = Extract<RespostaEstatisticas, { vazio: false }>;
 
 export default function PorRegiao() {
   const router = useRouter();
+  const previaAtiva =
+    __DEV__ && process.env.EXPO_PUBLIC_PREVIEW_ESTATISTICAS === "true";
   const [carregando, setCarregando] = useState(true);
   const [mensagemErro, setMensagemErro] = useState<string | null>(null);
   const [mensagemVazia, setMensagemVazia] = useState<string | null>(null);
@@ -48,6 +51,14 @@ export default function PorRegiao() {
     setMensagemErro(null);
     setMensagemVazia(null);
     setDados(null);
+
+    if (previaAtiva) {
+      setDados(estatisticasMes);
+      setCarregando(false);
+      return () => {
+        montado = false;
+      };
+    }
 
     consultarEstatisticas({ periodo: "mes" })
       .then((resposta) => {
@@ -80,7 +91,7 @@ export default function PorRegiao() {
     return () => {
       montado = false;
     };
-  }, [router, tentativa]);
+  }, [previaAtiva, router, tentativa]);
 
   return (
     <SafeAreaView style={estilos.areaSegura}>
@@ -103,6 +114,11 @@ export default function PorRegiao() {
             onChange={setPeriodoSelecionado}
           />
         </View>
+        {previaAtiva && (
+          <Text style={estilos.avisoPreview}>
+            Prévia local — dados de demonstração
+          </Text>
+        )}
         {carregando && (
           <EstadoLista
             estado="carregando"
@@ -176,6 +192,16 @@ const estilos = StyleSheet.create({
   seletor: {
     paddingHorizontal: espaco.lg,
     paddingTop: espaco.md,
+  },
+  avisoPreview: {
+    marginHorizontal: espaco.lg,
+    marginTop: espaco.md,
+    padding: espaco.sm,
+    color: cores.textoSecundario,
+    backgroundColor: cores.tinta,
+    borderRadius: raio.campo,
+    fontSize: 14,
+    lineHeight: 20,
   },
   resultados: {
     paddingHorizontal: espaco.lg,
