@@ -12,4 +12,10 @@ describe("EstadoLista", () => {
 
     expect(getByText("Carregando estatísticas...")).toBeTruthy();
   });
+
+  it("UC07-VAZIO: mostra a mensagem padrão de lista vazia", async () => {
+    const { getByText } = await render(<EstadoLista estado="vazio" />);
+
+    expect(getByText("Nada por aqui")).toBeTruthy();
+  });
 });
