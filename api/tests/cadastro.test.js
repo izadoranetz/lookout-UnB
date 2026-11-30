@@ -56,4 +56,13 @@ describe("POST /usuarios (cadastro de usuário)", () => {
         expect(camposComSenha).toEqual([]);
         expect(JSON.stringify(response.body)).not.toContain(dadosValidos.senha);
     });
+    it("e-mail já utilizado retorna 409", async () => {
+        const response = await request(app)
+            .post("/usuarios")
+            .send({ ...dadosValidos, email: usuarios[0].email });
+
+        expect(response.status).toBe(409);
+        expect(response.body.error).toBe("Este e-mail já está em uso");
+        expect(usuarioRepository.criar).not.toHaveBeenCalled();
+    });
 });
