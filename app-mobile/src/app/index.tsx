@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import MapView from "react-native-maps";
+import { useSessao } from "../contexts/SessaoContext";
 
 type Ocorrencia = {
   id: string;
@@ -46,6 +47,7 @@ function obterUrlApi() {
 }
 
 export default function Mapa() {
+  const { sair } = useSessao();
   const [posicao, setPosicao] = useState<{
     latitude: number;
     longitude: number;
@@ -115,6 +117,10 @@ export default function Mapa() {
     Alert.alert(nome, "Em breve");
   }
 
+  function aoSair() {
+    setMenuAberto(false);
+    // O Stack.Protected do layout raiz leva de volta para a tela de login.
+    sair();
   async function registrarOcorrencia() {
     if (!posicao) {
       Alert.alert(
@@ -167,26 +173,29 @@ export default function Mapa() {
 
   if (!posicao) {
     return (
-      <View style={styles.centro}>
-        <ActivityIndicator size="large" />
-        <Text>Obtendo localização...</Text>
-      </View>
+        <View style={styles.centro}>
+          <ActivityIndicator size="large" />
+          <Text>Obtendo localização...</Text>
+        </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <MapView
-        style={StyleSheet.absoluteFill}
-        initialRegion={{
-          ...posicao,
-          latitudeDelta: 0.01,
-          longitudeDelta: 0.01,
-        }}
-        showsUserLocation
-        showsMyLocationButton
-      />
+      <View style={styles.container}>
+        <MapView
+            style={StyleSheet.absoluteFill}
+            initialRegion={{
+              ...posicao,
+              latitudeDelta: 0.01,
+              longitudeDelta: 0.01,
+            }}
+            showsUserLocation
+            showsMyLocationButton
+        />
 
+        <Pressable style={styles.botaoMenu} onPress={() => setMenuAberto(true)}>
+          <Text style={styles.botaoMenuTexto}>☰</Text>
+        </Pressable>
       <Pressable
         accessibilityLabel="Abrir menu"
         accessibilityRole="button"
@@ -196,16 +205,36 @@ export default function Mapa() {
         <Text style={styles.botaoMenuTexto}>☰</Text>
       </Pressable>
 
-      <Modal
-        visible={menuAberto}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setMenuAberto(false)}
-      >
-        <Pressable
-          style={styles.fundoModal}
-          onPress={() => setMenuAberto(false)}
+        <Modal
+            visible={menuAberto}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setMenuAberto(false)}
         >
+          <Pressable
+              style={styles.fundoModal}
+              onPress={() => setMenuAberto(false)}
+          >
+            <View style={styles.menu}>
+              <Pressable
+                  style={styles.item}
+                  onPress={() => opcaoMenu("Info do usuário")}
+              >
+                <Text style={styles.itemTexto}>Info do usuário</Text>
+              </Pressable>
+              <Pressable
+                  style={styles.item}
+                  onPress={() => opcaoMenu("Histórico de ocorrências")}
+              >
+                <Text style={styles.itemTexto}>Histórico de ocorrências</Text>
+              </Pressable>
+              <Pressable style={styles.item} onPress={aoSair}>
+                <Text style={[styles.itemTexto, { color: "#e53935" }]}>Sair</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Modal>
+      </View>
           <View style={styles.menu}>
             <Pressable
               accessibilityRole="button"
