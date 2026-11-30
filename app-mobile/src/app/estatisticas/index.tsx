@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import {
   consultarEstatisticas,
+  ErroTecnicoError,
   NaoAutenticadoError,
 } from "../../api/estatisticas";
 import EstadoLista from "../../components/EstadoLista";
@@ -13,9 +14,14 @@ const ROTA_LOGIN = "/entrar" as Href;
 export default function PorRegiao() {
   const router = useRouter();
   const [carregando, setCarregando] = useState(true);
+  const [mensagemErro, setMensagemErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     let montado = true;
+
+    setCarregando(true);
+    setMensagemErro(null);
 
     consultarEstatisticas({ periodo: "mes" })
       .then(() => {
@@ -30,7 +36,12 @@ export default function PorRegiao() {
             return;
           }
 
-          console.error(erro);
+          if (erro instanceof ErroTecnicoError) {
+            setMensagemErro(erro.message);
+          } else {
+            console.error(erro);
+            setMensagemErro("Não foi possível carregar as estatísticas.");
+          }
           setCarregando(false);
         }
       });
@@ -38,7 +49,7 @@ export default function PorRegiao() {
     return () => {
       montado = false;
     };
-  }, [router]);
+  }, [router, tentativa]);
 
   return (
     <View style={estilos.container}>
@@ -46,6 +57,15 @@ export default function PorRegiao() {
         <EstadoLista
           estado="carregando"
           mensagem="Carregando estatísticas..."
+        />
+      )}
+      {mensagemErro !== null && (
+        <EstadoLista
+          estado="erro"
+          mensagem={mensagemErro}
+          aoTentarNovamente={() =>
+            setTentativa((valorAtual) => valorAtual + 1)
+          }
         />
       )}
     </View>
