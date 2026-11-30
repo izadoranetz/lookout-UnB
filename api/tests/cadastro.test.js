@@ -1,0 +1,38 @@
+jest.mock("../src/repositories/usuarios.repository", () => ({
+    criar: jest.fn(),
+    listar: jest.fn(),
+}));
+
+const request = require("supertest");
+const app = require("../src/app");
+const usuarioRepository = require("../src/repositories/usuarios.repository");
+const { usuarios } = require("../test-support/fixtures");
+
+// T07 (US1 / UC01 / TD01): testes do cadastro de usuário.
+
+const dadosValidos = {
+    nomeUsuario: "maria",
+    email: "maria@unb.br",
+    senha: "senha1234",
+};
+
+describe("POST /usuarios (cadastro de usuário)", () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        usuarioRepository.listar.mockResolvedValue(usuarios);
+        usuarioRepository.criar.mockResolvedValue(undefined);
+    });
+
+    it("cadastro válido retorna 201 com os dados públicos do usuário", async () => {
+        const response = await request(app).post("/usuarios").send(dadosValidos);
+
+        expect(response.status).toBe(201);
+        expect(response.body).toMatchObject({
+            nomeUsuario: "maria",
+            email: "maria@unb.br",
+            perfil: "usuario",
+        });
+        expect(response.body.id).toEqual(expect.any(String));
+        expect(response.body.criadoEm).toEqual(expect.any(String));
+    });
+});

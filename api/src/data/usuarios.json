@@ -1,0 +1,16 @@
+[
+  {
+    "id": "usuario-comum",
+    "nomeUsuario": "joana",
+    "email": "joana@unb.br",
+    "perfil": "usuario",
+    "criadoEm": "2026-10-02T13:00:00.000Z"
+  },
+  {
+    "id": "administrador",
+    "nomeUsuario": "admin",
+    "email": "admin@unb.br",
+    "perfil": "administrador",
+    "criadoEm": "2026-11-10T13:00:00.000Z"
+  }
+]
