@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useRouter, type Href } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
 import {
   consultarEstatisticas,
   ErroTecnicoError,
@@ -60,40 +67,78 @@ export default function PorRegiao() {
   }, [router, tentativa]);
 
   return (
-    <View style={estilos.container}>
-      <View style={estilos.seletor}>
-        <ControleSegmentado
-          opcoes={PERIODOS}
-          valorAtivo={periodoSelecionado}
-          onChange={setPeriodoSelecionado}
-        />
-      </View>
-      {carregando && (
-        <EstadoLista
-          estado="carregando"
-          mensagem="Carregando estatísticas..."
-        />
-      )}
-      {mensagemErro !== null && (
-        <EstadoLista
-          estado="erro"
-          mensagem={mensagemErro}
-          aoTentarNovamente={() =>
-            setTentativa((valorAtual) => valorAtual + 1)
-          }
-        />
-      )}
-      {mensagemVazia !== null && (
-        <EstadoLista estado="vazio" mensagem={mensagemVazia} />
-      )}
-    </View>
+    <SafeAreaView style={estilos.areaSegura}>
+      <ScrollView contentContainerStyle={estilos.conteudo}>
+        <View style={estilos.cabecalho}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voltar"
+            onPress={() => router.back()}
+            style={estilos.botaoVoltar}
+          >
+            <Text style={estilos.textoVoltar}>‹ Voltar</Text>
+          </Pressable>
+          <Text style={estilos.titulo}>Estatísticas</Text>
+        </View>
+        <View style={estilos.seletor}>
+          <ControleSegmentado
+            opcoes={PERIODOS}
+            valorAtivo={periodoSelecionado}
+            onChange={setPeriodoSelecionado}
+          />
+        </View>
+        {carregando && (
+          <EstadoLista
+            estado="carregando"
+            mensagem="Carregando estatísticas..."
+          />
+        )}
+        {mensagemErro !== null && (
+          <EstadoLista
+            estado="erro"
+            mensagem={mensagemErro}
+            aoTentarNovamente={() =>
+              setTentativa((valorAtual) => valorAtual + 1)
+            }
+          />
+        )}
+        {mensagemVazia !== null && (
+          <EstadoLista estado="vazio" mensagem={mensagemVazia} />
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const estilos = StyleSheet.create({
-  container: {
+  areaSegura: {
     flex: 1,
     backgroundColor: cores.fundo,
+  },
+  conteudo: {
+    flexGrow: 1,
+  },
+  cabecalho: {
+    paddingHorizontal: espaco.lg,
+    paddingTop: espaco.md,
+    paddingBottom: espaco.md,
+  },
+  botaoVoltar: {
+    minHeight: 44,
+    alignSelf: "flex-start",
+    justifyContent: "center",
+    marginBottom: espaco.sm,
+  },
+  textoVoltar: {
+    color: cores.primaria,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  titulo: {
+    color: cores.texto,
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: "700",
   },
   seletor: {
     paddingHorizontal: espaco.lg,

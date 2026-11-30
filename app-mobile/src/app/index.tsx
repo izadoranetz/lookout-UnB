@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { router } from "expo-router";
 import MapView from "react-native-maps";
 
 // vai pro Centro de Brasília se a permissão de localização for negada
@@ -83,6 +84,15 @@ export default function Mapa() {
               onPress={() => opcaoMenu("Info do usuário")}
             >
               <Text style={styles.itemTexto}>Info do usuário</Text>
+            </Pressable>
+            <Pressable
+              style={styles.item}
+              onPress={() => {
+                setMenuAberto(false);
+                router.push("/estatisticas");
+              }}
+            >
+              <Text style={styles.itemTexto}>Estatísticas</Text>
             </Pressable>
             <Pressable
               style={styles.item}
