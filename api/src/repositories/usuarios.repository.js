@@ -20,16 +20,26 @@ async function listar() {
   return JSON.parse(conteudo);
 }
 
+async function criar(usuario) {
+  const usuarios = await listar();
+  usuarios.push(usuario);
+  await fs.writeFile(
+      caminhoDoArquivo(),
+      `${JSON.stringify(usuarios, null, 2)}\n`,
+      "utf8"
+  );
+}
+
 async function obterPorNomeUsuario(nomeUsuario) {
   const usuarios = await listar();
 
   return usuarios.find(
-    usuario =>
-      usuario.nomeUsuario === nomeUsuario
+      (usuario) => usuario.nomeUsuario === nomeUsuario
   ) || null;
 }
 
 module.exports = {
   listar,
+  criar,
   obterPorNomeUsuario,
 };

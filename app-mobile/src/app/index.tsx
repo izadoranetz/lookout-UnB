@@ -86,7 +86,7 @@ export default function Mapa() {
       if (!response.ok) {
         const body = await response.json();
         throw new Error(
-          body.error || "Não foi possível carregar o histórico.",
+            body.error || "Não foi possível carregar o histórico.",
         );
       }
 
@@ -94,9 +94,9 @@ export default function Mapa() {
       setOcorrencias(lista);
     } catch (error) {
       setErroHistorico(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível carregar o histórico.",
+          error instanceof Error
+              ? error.message
+              : "Não foi possível carregar o histórico.",
       );
     } finally {
       setCarregandoHistorico(false);
@@ -121,11 +121,13 @@ export default function Mapa() {
     setMenuAberto(false);
     // O Stack.Protected do layout raiz leva de volta para a tela de login.
     sair();
+  }
+
   async function registrarOcorrencia() {
     if (!posicao) {
       Alert.alert(
-        "Localização indisponível",
-        "Aguarde a localização ser obtida.",
+          "Localização indisponível",
+          "Aguarde a localização ser obtida.",
       );
       return;
     }
@@ -162,9 +164,9 @@ export default function Mapa() {
       Alert.alert("Ocorrência registrada", "Sua ocorrência foi salva.");
     } catch (error) {
       const message =
-        error instanceof Error
-          ? error.message
-          : "Não foi possível conectar à API.";
+          error instanceof Error
+              ? error.message
+              : "Não foi possível conectar à API.";
       Alert.alert("Erro", message);
     } finally {
       setSalvando(false);
@@ -193,17 +195,14 @@ export default function Mapa() {
             showsMyLocationButton
         />
 
-        <Pressable style={styles.botaoMenu} onPress={() => setMenuAberto(true)}>
+        <Pressable
+            accessibilityLabel="Abrir menu"
+            accessibilityRole="button"
+            style={styles.botaoMenu}
+            onPress={() => setMenuAberto(true)}
+        >
           <Text style={styles.botaoMenuTexto}>☰</Text>
         </Pressable>
-      <Pressable
-        accessibilityLabel="Abrir menu"
-        accessibilityRole="button"
-        style={styles.botaoMenu}
-        onPress={() => setMenuAberto(true)}
-      >
-        <Text style={styles.botaoMenuTexto}>☰</Text>
-      </Pressable>
 
         <Modal
             visible={menuAberto}
@@ -217,12 +216,30 @@ export default function Mapa() {
           >
             <View style={styles.menu}>
               <Pressable
+                  accessibilityRole="button"
+                  style={styles.item}
+                  onPress={() => opcaoMenu("Registrar ocorrência")}
+              >
+                <Text style={styles.itemTexto}>Registrar ocorrência</Text>
+              </Pressable>
+              <Pressable
                   style={styles.item}
                   onPress={() => opcaoMenu("Info do usuário")}
               >
                 <Text style={styles.itemTexto}>Info do usuário</Text>
               </Pressable>
               <Pressable
+                  accessibilityRole="button"
+                  style={styles.item}
+                  onPress={() => {
+                    setMenuAberto(false);
+                    router.push("/estatisticas");
+                  }}
+              >
+                <Text style={styles.itemTexto}>Estatísticas</Text>
+              </Pressable>
+              <Pressable
+                  accessibilityRole="button"
                   style={styles.item}
                   onPress={() => opcaoMenu("Histórico de ocorrências")}
               >
@@ -234,193 +251,155 @@ export default function Mapa() {
             </View>
           </Pressable>
         </Modal>
-      </View>
-          <View style={styles.menu}>
-            <Pressable
-              accessibilityRole="button"
-              style={styles.item}
-              onPress={() => opcaoMenu("Registrar ocorrência")}
-            >
-              <Text style={styles.itemTexto}>Registrar ocorrência</Text>
-            </Pressable>
-            <Pressable
-              style={styles.item}
-              onPress={() => opcaoMenu("Info do usuário")}
-            >
-              <Text style={styles.itemTexto}>Info do usuário</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              style={styles.item}
-              onPress={() => {
-                setMenuAberto(false);
-                router.push("/estatisticas");
-              }}
-            >
-              <Text style={styles.itemTexto}>Estatísticas</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              style={styles.item}
-              onPress={() => opcaoMenu("Histórico de ocorrências")}
-            >
-              <Text style={styles.itemTexto}>Histórico de ocorrências</Text>
-            </Pressable>
-            <Pressable style={styles.item} onPress={() => opcaoMenu("Sair")}>
-              <Text style={[styles.itemTexto, { color: "#e53935" }]}>Sair</Text>
-            </Pressable>
-          </View>
-        </Pressable>
-      </Modal>
 
-      <Modal
-        visible={historicoAberto}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setHistoricoAberto(false)}
-      >
-        <View style={styles.registroFundo}>
-          <View style={styles.registro}>
-            <View style={styles.historicoCabecalho}>
-              <Text style={styles.titulo}>Histórico de ocorrências</Text>
-              <Pressable
-                accessibilityLabel="Fechar histórico"
-                accessibilityRole="button"
-                onPress={() => setHistoricoAberto(false)}
-              >
-                <Text style={styles.historicoFechar}>Fechar</Text>
-              </Pressable>
-            </View>
-
-            {carregandoHistorico ? (
-              <View style={styles.historicoEstado}>
-                <ActivityIndicator size="large" />
-                <Text>Carregando histórico...</Text>
-              </View>
-            ) : erroHistorico ? (
-              <View style={styles.historicoEstado}>
-                <Text accessibilityRole="alert">{erroHistorico}</Text>
+        <Modal
+            visible={historicoAberto}
+            transparent
+            animationType="slide"
+            onRequestClose={() => setHistoricoAberto(false)}
+        >
+          <View style={styles.registroFundo}>
+            <View style={styles.registro}>
+              <View style={styles.historicoCabecalho}>
+                <Text style={styles.titulo}>Histórico de ocorrências</Text>
                 <Pressable
-                  accessibilityRole="button"
-                  style={styles.historicoTentarNovamente}
-                  onPress={() => void carregarHistorico()}
+                    accessibilityLabel="Fechar histórico"
+                    accessibilityRole="button"
+                    onPress={() => setHistoricoAberto(false)}
                 >
-                  <Text style={styles.historicoTentarNovamenteTexto}>
-                    Tentar novamente
-                  </Text>
+                  <Text style={styles.historicoFechar}>Fechar</Text>
                 </Pressable>
               </View>
-            ) : ocorrencias.length === 0 ? (
-              <View style={styles.historicoEstado}>
-                <Text>Nenhuma ocorrência registrada.</Text>
-              </View>
-            ) : (
-              <FlatList
-                data={ocorrencias}
-                keyExtractor={(ocorrencia) => ocorrencia.id}
-                contentContainerStyle={styles.historicoLista}
-                renderItem={({ item }) => (
-                  <View style={styles.ocorrenciaCard}>
-                    <Text style={styles.ocorrenciaTipo}>{item.tipo}</Text>
-                    <Text style={styles.ocorrenciaData}>
-                      {new Date(item.criadaEm).toLocaleString("pt-BR")}
-                    </Text>
-                    <Text style={styles.ocorrenciaDescricao}>
-                      {item.descricao}
-                    </Text>
-                    <Text style={styles.ocorrenciaLocalizacao}>
-                      {item.latitude !== null && item.longitude !== null
-                        ? `Localização: ${item.latitude.toFixed(5)}, ${item.longitude.toFixed(5)}`
-                        : "Localização indisponível"}
-                    </Text>
-                  </View>
-                )}
-              />
-            )}
-          </View>
-        </View>
-      </Modal>
 
-      <Modal
-        visible={registroAberto}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setRegistroAberto(false)}
-      >
-        <View style={styles.registroFundo}>
-          <View style={styles.registro}>
-            <Text style={styles.titulo}>Nova ocorrência</Text>
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.registroConteudo}
-            >
-              <Text style={styles.label}>Tipo</Text>
-              <View style={styles.tipos}>
-                {tipos_ocorrencia.map((opcao) => {
-                  const selecionado = tipo === opcao;
-                  return (
+              {carregandoHistorico ? (
+                  <View style={styles.historicoEstado}>
+                    <ActivityIndicator size="large" />
+                    <Text>Carregando histórico...</Text>
+                  </View>
+              ) : erroHistorico ? (
+                  <View style={styles.historicoEstado}>
+                    <Text accessibilityRole="alert">{erroHistorico}</Text>
                     <Pressable
-                      key={opcao}
-                      accessibilityRole="button"
-                      style={[
-                        styles.tipo,
-                        selecionado && styles.tipoSelecionado,
-                      ]}
-                      onPress={() => setTipo(opcao)}
+                        accessibilityRole="button"
+                        style={styles.historicoTentarNovamente}
+                        onPress={() => void carregarHistorico()}
                     >
-                      <Text
-                        style={[
-                          styles.tipoTexto,
-                          selecionado && styles.tipoTextoSelecionado,
-                        ]}
-                      >
-                        {opcao}
+                      <Text style={styles.historicoTentarNovamenteTexto}>
+                        Tentar novamente
                       </Text>
                     </Pressable>
-                  );
-                })}
-              </View>
-
-              <Text style={styles.label}>Descrição</Text>
-              <TextInput
-                style={styles.descricao}
-                value={descricao}
-                onChangeText={setDescricao}
-                placeholder="Descreva a ocorrência"
-                multiline
-                textAlignVertical="top"
-              />
-
-              <View style={styles.acoes}>
-                <Pressable
-                  accessibilityRole="button"
-                  style={styles.botaoCancelar}
-                  onPress={() => setRegistroAberto(false)}
-                  disabled={salvando}
-                >
-                  <Text style={styles.botaoCancelarTexto}>Cancelar</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  style={[
-                    styles.botaoSalvar,
-                    salvando && styles.botaoDesabilitado,
-                  ]}
-                  onPress={registrarOcorrencia}
-                  disabled={salvando}
-                >
-                  {salvando ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.botaoSalvarTexto}>Salvar</Text>
-                  )}
-                </Pressable>
-              </View>
-            </ScrollView>
+                  </View>
+              ) : ocorrencias.length === 0 ? (
+                  <View style={styles.historicoEstado}>
+                    <Text>Nenhuma ocorrência registrada.</Text>
+                  </View>
+              ) : (
+                  <FlatList
+                      data={ocorrencias}
+                      keyExtractor={(ocorrencia) => ocorrencia.id}
+                      contentContainerStyle={styles.historicoLista}
+                      renderItem={({ item }) => (
+                          <View style={styles.ocorrenciaCard}>
+                            <Text style={styles.ocorrenciaTipo}>{item.tipo}</Text>
+                            <Text style={styles.ocorrenciaData}>
+                              {new Date(item.criadaEm).toLocaleString("pt-BR")}
+                            </Text>
+                            <Text style={styles.ocorrenciaDescricao}>
+                              {item.descricao}
+                            </Text>
+                            <Text style={styles.ocorrenciaLocalizacao}>
+                              {item.latitude !== null && item.longitude !== null
+                                  ? `Localização: ${item.latitude.toFixed(5)}, ${item.longitude.toFixed(5)}`
+                                  : "Localização indisponível"}
+                            </Text>
+                          </View>
+                      )}
+                  />
+              )}
+            </View>
           </View>
-        </View>
-      </Modal>
-    </View>
+        </Modal>
+
+        <Modal
+            visible={registroAberto}
+            transparent
+            animationType="slide"
+            onRequestClose={() => setRegistroAberto(false)}
+        >
+          <View style={styles.registroFundo}>
+            <View style={styles.registro}>
+              <Text style={styles.titulo}>Nova ocorrência</Text>
+              <ScrollView
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={styles.registroConteudo}
+              >
+                <Text style={styles.label}>Tipo</Text>
+                <View style={styles.tipos}>
+                  {tipos_ocorrencia.map((opcao) => {
+                    const selecionado = tipo === opcao;
+                    return (
+                        <Pressable
+                            key={opcao}
+                            accessibilityRole="button"
+                            style={[
+                              styles.tipo,
+                              selecionado && styles.tipoSelecionado,
+                            ]}
+                            onPress={() => setTipo(opcao)}
+                        >
+                          <Text
+                              style={[
+                                styles.tipoTexto,
+                                selecionado && styles.tipoTextoSelecionado,
+                              ]}
+                          >
+                            {opcao}
+                          </Text>
+                        </Pressable>
+                    );
+                  })}
+                </View>
+
+                <Text style={styles.label}>Descrição</Text>
+                <TextInput
+                    style={styles.descricao}
+                    value={descricao}
+                    onChangeText={setDescricao}
+                    placeholder="Descreva a ocorrência"
+                    multiline
+                    textAlignVertical="top"
+                />
+
+                <View style={styles.acoes}>
+                  <Pressable
+                      accessibilityRole="button"
+                      style={styles.botaoCancelar}
+                      onPress={() => setRegistroAberto(false)}
+                      disabled={salvando}
+                  >
+                    <Text style={styles.botaoCancelarTexto}>Cancelar</Text>
+                  </Pressable>
+                  <Pressable
+                      accessibilityRole="button"
+                      style={[
+                        styles.botaoSalvar,
+                        salvando && styles.botaoDesabilitado,
+                      ]}
+                      onPress={registrarOcorrencia}
+                      disabled={salvando}
+                  >
+                    {salvando ? (
+                        <ActivityIndicator color="#fff" />
+                    ) : (
+                        <Text style={styles.botaoSalvarTexto}>Salvar</Text>
+                    )}
+                  </Pressable>
+                </View>
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
+      </View>
   );
 }
 

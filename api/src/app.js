@@ -7,7 +7,9 @@ const swaggerUi = require("swagger-ui-express");
 const YAML = require("yaml");
 
 const ocorrenciaRoutes = require("./routes/ocorrencias.routes");
+const usuariosRoutes = require("./routes/usuarios.routes");
 const estatisticasRoutes = require("./routes/estatisticas.routes");
+
 
 const ocorrenciaRepository = require(
   "./repositories/ocorrencias.repository"
@@ -87,6 +89,7 @@ function criarApp({ autenticar } = {}) {
     app.use("/ocorrencias", autenticacao);
     app.use("/estatisticas", autenticacao);
     app.use("/admin/relatorio", autenticacao);
+    app.use("/usuarios", autenticacao);
   }
 
   // Rotas de ocorrências.
@@ -94,6 +97,8 @@ function criarApp({ autenticar } = {}) {
 
   // Rotas de estatísticas e relatório.
   app.use(estatisticasRoutes);
+
+  app.use("/usuarios", usuariosRoutes);
 
   // Rotas administrativas.
   if (autenticar) {
@@ -121,6 +126,7 @@ function criarApp({ autenticar } = {}) {
 }
 
 const app = criarApp();
+
 
 module.exports = app;
 module.exports.criarApp = criarApp;
