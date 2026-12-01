@@ -216,6 +216,7 @@ export default function Mapa() {
               <Text style={styles.itemTexto}>Registrar ocorrência</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               style={styles.item}
               onPress={() => opcaoMenu("Info do usuário")}
             >
@@ -232,12 +233,17 @@ export default function Mapa() {
               <Text style={styles.itemTexto}>Estatísticas</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               style={styles.item}
               onPress={() => opcaoMenu("Histórico de ocorrências")}
             >
               <Text style={styles.itemTexto}>Histórico de ocorrências</Text>
             </Pressable>
-            <Pressable style={styles.item} onPress={() => opcaoMenu("Sair")}>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.item}
+              onPress={() => opcaoMenu("Sair")}
+            >
               <Text style={[styles.itemTexto, { color: "#e53935" }]}>Sair</Text>
             </Pressable>
           </View>

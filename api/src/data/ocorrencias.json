@@ -7,5 +7,14 @@
     "longitude": -48.034833,
     "criadaEm": "2026-11-29T19:06:38.551Z",
     "nomeUsuario": null
+  },
+  {
+    "id": "75f7e10d-2c32-48af-93e4-c98bf0743566",
+    "tipo": "Segurança",
+    "descricao": "Perigoso a noite",
+    "latitude": -15.7590991,
+    "longitude": -47.8707414,
+    "criadaEm": "2026-11-30T19:38:42.782Z",
+    "nomeUsuario": null
   }
 ]
