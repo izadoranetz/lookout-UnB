@@ -1,23 +1,33 @@
 import { createContext, useContext, useState, ReactNode } from 'react';
+import type { UsuarioSessao } from '../api/autenticacaoApi';
 
 interface SessaoContextoTipo {
     estaLogado: boolean;
-    entrar: () => void;
+    token: string | null;
+    usuario: UsuarioSessao | null;
+    entrar: (token: string, usuario: UsuarioSessao) => void;
     sair: () => void;
 }
 
 const SessaoContext = createContext<SessaoContextoTipo | null>(null);
 
 export function SessaoProvider({ children }: { children: ReactNode }) {
-    const [estaLogado, setEstaLogado] = useState(false);
+    const [token, setToken] = useState<string | null>(null);
+    const [usuario, setUsuario] = useState<UsuarioSessao | null>(null);
+
+    function entrar(novoToken: string, novoUsuario: UsuarioSessao) {
+        setToken(novoToken);
+        setUsuario(novoUsuario);
+    }
+
+    function sair() {
+        setToken(null);
+        setUsuario(null);
+    }
 
     return (
         <SessaoContext.Provider
-            value={{
-                estaLogado,
-                entrar: () => setEstaLogado(true),
-                sair: () => setEstaLogado(false),
-            }}
+            value={{ estaLogado: token !== null, token, usuario, entrar, sair }}
         >
             {children}
         </SessaoContext.Provider>
