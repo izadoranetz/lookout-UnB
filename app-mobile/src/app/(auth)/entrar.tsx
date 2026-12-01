@@ -15,6 +15,7 @@ import { AvisoTela } from '../../components/AvisoTela';
 import { Botao } from '../../components/Botao';
 import { Campo } from '../../components/Campo';
 import { useSessao } from '../../contexts/SessaoContext';
+import { login } from '../../api/autenticacaoApi';
 import { alturas, cores, espaco, tipografia } from '../../theme';
 
 // Protótipos: M1-Login e M1-LoginErro (UC02).
@@ -22,15 +23,36 @@ export default function Entrar() {
   const { entrar } = useSessao();
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [carregando, setCarregando] = useState(false);
 
-  // TODO (funcionalidade): preencher com "E-mail ou senha inválidos. Confira os
-  // dados e tente de novo." quando a API devolver 401. Hoje fica sempre vazio.
-  const [erroGeral] = useState<string | undefined>(undefined);
+  // Aviso no topo do formulário: credenciais inválidas (401) ou erro de conexão.
+  const [erroGeral, setErroGeral] = useState<string | undefined>(undefined);
 
-  function aoEntrar() {
-    // TODO (T12/T13): chamar o serviço de autenticação e só então chamar entrar().
-    // O redirecionamento para o mapa é feito pelo Stack.Protected do layout raiz.
-    entrar();
+  async function aoEntrar() {
+    if (carregando) {
+      return;
+    }
+
+    setErroGeral(undefined);
+
+    if (!email.trim() || !senha) {
+      setErroGeral('Informe e-mail e senha para entrar.');
+      return;
+    }
+
+    setCarregando(true);
+    try {
+      const { token, usuario } = await login(email.trim(), senha);
+      // O redirecionamento para o mapa é feito pelo Stack.Protected do layout raiz.
+      entrar(token, usuario);
+    } catch (erro) {
+      setErroGeral(
+          erro instanceof Error
+              ? erro.message
+              : 'Não foi possível entrar. Tente novamente.',
+      );
+      setCarregando(false);
+    }
   }
 
   return (
@@ -96,7 +118,7 @@ export default function Entrar() {
             </View>
 
             <View style={estilos.botao}>
-              <Botao titulo="Entrar" onPress={aoEntrar} />
+              <Botao titulo="Entrar" onPress={aoEntrar} carregando={carregando} />
             </View>
 
             <View style={estilos.espaco} />
