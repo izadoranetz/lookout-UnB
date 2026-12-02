@@ -210,18 +210,18 @@ export default function Mapa() {
               onPress={() => setMenuAberto(false)}
           >
             <View style={styles.menu}>
+                <Pressable
+                  style={styles.item}
+                  onPress={() => opcaoMenu("Minha conta")}
+              >
+                <Text style={styles.itemTexto}>Minha conta</Text>
+              </Pressable>
               <Pressable
                   accessibilityRole="button"
                   style={styles.item}
                   onPress={() => opcaoMenu("Registrar ocorrência")}
               >
                 <Text style={styles.itemTexto}>Registrar ocorrência</Text>
-              </Pressable>
-              <Pressable
-                  style={styles.item}
-                  onPress={() => opcaoMenu("Minha conta")}
-              >
-                <Text style={styles.itemTexto}>Minha conta</Text>
               </Pressable>
               <Pressable
                   accessibilityRole="button"
