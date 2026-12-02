@@ -1,0 +1,7 @@
+api/data/
+api/.env
+app-mobile/.env
+node_modules/
+.expo/
+coverage/
+*.log

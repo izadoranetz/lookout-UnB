@@ -8,7 +8,8 @@
     "scheme": "lookoutunb",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "br.unb.lookout"
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +18,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "br.unb.lookout"
     },
     "web": {
       "output": "server",
@@ -32,7 +34,24 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Lookout UnB usa a galeria para anexar mídia às ocorrências.",
+          "cameraPermission": "O Lookout UnB usa a câmera para fotografar ocorrências.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O Lookout UnB usa sua localização para consultar e registrar ocorrências."
+        }
+      ],
+      "expo-secure-store",
+      "expo-video",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,

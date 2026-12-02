@@ -1,0 +1,12 @@
+import React from 'react';
+import { render,screen,fireEvent } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import Mapa from '../../src/app/index';
+jest.mock('expo-router',()=>({router:{push:jest.fn()},useFocusEffect:(fn:()=>void)=>jest.requireActual('react').useEffect(fn,[fn])}));
+jest.mock('react-native-safe-area-context',()=>({SafeAreaView:jest.requireActual('react-native').View}));
+jest.mock('@expo/vector-icons',()=>({Ionicons:()=>null}));
+jest.mock('../../src/contexts/SessaoContext',()=>({useSessao:()=>({usuario:{nomeUsuario:'Maria',perfil:'usuario'},sair:jest.fn()})}));
+jest.mock('../../src/lib/localizacao',()=>({CAMPUS:{latitude:-15.76,longitude:-47.87},obterLocalizacao:jest.fn(async()=>{throw new Error('GPS indisponível');})}));
+jest.mock('../../src/components/mapa/MapaCampus',()=>({__esModule:true,default:()=>null}));
+jest.mock('../../src/api/ocorrencias',()=>({...jest.requireActual('../../src/api/ocorrencias'),configuracoes:jest.fn(async()=>({tipos:[],areas:[]})),listarOcorrencias:jest.fn(async()=>[]),notificacoes:jest.fn(async()=>({notifications:[]}))}));
+it('navega para Estatísticas e não mostra administração a usuário comum',async()=>{await render(<Mapa/>);await fireEvent.press(screen.getByLabelText('Abrir menu'));expect(await screen.findByText('Minha conta')).toBeTruthy();expect(screen.queryByText('Painel administrativo')).toBeNull();await fireEvent.press(screen.getByText('Estatísticas'));expect(router.push).toHaveBeenCalledWith('/estatisticas');});

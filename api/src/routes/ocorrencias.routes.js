@@ -1,0 +1,10 @@
+const express = require('express');
+const c = require('../controllers/ocorrencias.controller');
+const router = express.Router();
+router.post('/', c.criar);
+router.get('/', c.listar);
+router.get('/:id', c.detalhe);
+router.get('/:id/anexo', c.anexo);
+router.put('/:id/voto', c.votar);
+router.delete('/:id', c.excluir);
+module.exports = router;

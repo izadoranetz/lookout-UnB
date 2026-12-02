@@ -2,3 +2,11 @@ node_modules/
 .env
 .env.local
 *.log
+coverage/# Dados locais gerados em execução
+src/data/.jwt-secret
+src/data/configuracoes.json
+src/data/notifications.json
+src/data/sessoes-revogadas.json
+src/data/anexos/
+src/data/*.tmp
+/data/

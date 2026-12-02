@@ -1,0 +1,1342 @@
+openapi: 3.1.0
+info:
+  title: Lookout UnB API
+  description: API integrada do Lookout UnB. Login JWT; persistência local; fotos e vídeos opcionais.
+  version: 2.0.0
+servers:
+- url: /
+  description: Servidor atual
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Verifica a disponibilidade da API
+      responses:
+        '200':
+          description: API disponível
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: ok
+      security: []
+  /usuarios:
+    post:
+      tags:
+      - Autenticação
+      summary: Cadastrar usuário comum
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+        '400':
+          description: Entrada inválida
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Cadastro'
+  /auth/login:
+    post:
+      tags:
+      - Autenticação
+      summary: Entrar e obter JWT
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sessao'
+        '400':
+          description: Entrada inválida
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+        '401':
+          description: Credenciais inválidas
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+  /auth/me:
+    get:
+      tags:
+      - Autenticação
+      summary: Validar sessão atual
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usuario:
+                    $ref: '#/components/schemas/Usuario'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+  /auth/logout:
+    post:
+      tags:
+      - Autenticação
+      summary: Revogar sessão atual
+      responses:
+        '204':
+          description: Sucesso
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+  /configuracoes:
+    get:
+      tags:
+      - Configurações
+      summary: Listar tipos e áreas ativos
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tipos:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Tipo'
+                  areas:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Area'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+  /ocorrencias:
+    get:
+      tags:
+      - Ocorrências
+      summary: Consultar mapa, histórico pessoal ou todas as ocorrências
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ocorrencia'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      parameters:
+      - name: escopo
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - mapa
+          - minhas
+          - todos
+      - name: areaId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: tipoId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema: &id003
+          type: string
+          enum:
+          - aberta
+          - em_andamento
+          - resolvido
+    post:
+      tags:
+      - Ocorrências
+      summary: Registrar ocorrência com localização real e anexo opcional
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ocorrencia'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+        '413':
+          description: Anexo ou requisição muito grande
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CriarOcorrencia'
+  /ocorrencias/{id}:
+    get:
+      tags:
+      - Ocorrências
+      summary: Detalhar ocorrência
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ocorrencia'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags:
+      - Ocorrências
+      summary: 'Excluir logicamente: autor de aberta ou administrador da jurisdição'
+      responses:
+        '204':
+          description: Sucesso
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /ocorrencias/{id}/anexo:
+    get:
+      tags:
+      - Ocorrências
+      summary: Obter mídia protegida
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Anexo'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /ocorrencias/{id}/voto:
+    put:
+      tags:
+      - Ocorrências
+      summary: Registrar ou substituir voto
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ocorrencia'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                valor:
+                  type: string
+                  enum:
+                  - confirmar
+                  - negar
+              required:
+              - valor
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /occurrences/{id}/follow:
+    get:
+      tags:
+      - Notificações
+      summary: Consultar acompanhamento
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  following: &id001
+                    type: boolean
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags:
+      - Notificações
+      summary: Acompanhar ocorrência
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  following: *id001
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags:
+      - Notificações
+      summary: Deixar de acompanhar
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  following: *id001
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /me/follows:
+    get:
+      tags:
+      - Notificações
+      summary: Listar acompanhadas
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  occurrences:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Ocorrencia'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+  /me/notification-preferences:
+    get:
+      tags:
+      - Notificações
+      summary: Consultar preferências
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  preferences:
+                    oneOf:
+                    - $ref: '#/components/schemas/Preferencias'
+                    - type: 'null'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+    put:
+      tags:
+      - Notificações
+      summary: Salvar preferências
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  preferences:
+                    $ref: '#/components/schemas/Preferencias'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preferencias'
+    delete:
+      tags:
+      - Notificações
+      summary: Remover preferências sem apagar notificações
+      responses:
+        '204':
+          description: Sucesso
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+  /me/notifications:
+    get:
+      tags:
+      - Notificações
+      summary: Listar notificações
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notifications:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notificacao'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+  /me/notifications/{id}/read:
+    patch:
+      tags:
+      - Notificações
+      summary: Marcar notificação como lida
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notificacao'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /me/push-token:
+    post:
+      tags:
+      - Notificações
+      summary: Registrar token Expo
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registered: *id001
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+              required:
+              - token
+    delete:
+      tags:
+      - Notificações
+      summary: Remover token Expo do usuário
+      responses:
+        '204':
+          description: Sucesso
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+              required:
+              - token
+  /admin/dashboard:
+    get:
+      tags:
+      - Administração
+      summary: Painel por jurisdição
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contagem:
+                    type: object
+                    properties:
+                      aberta: &id002
+                        type: integer
+                      em_andamento: *id002
+                      resolvido: *id002
+                  ocorrencias:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Ocorrencia'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema: *id003
+  /admin/ocorrencias/{id}/status:
+    patch:
+      tags:
+      - Administração
+      summary: Alterar status sem retrocesso
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  alterada: *id001
+                  ocorrencia:
+                    $ref: '#/components/schemas/Ocorrencia'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: *id003
+              required:
+              - status
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /admin/tipos:
+    get:
+      tags:
+      - Administração
+      summary: Listar tipos
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tipo'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+    post:
+      tags:
+      - Administração
+      summary: Cadastrar tipos
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tipo'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: &id004
+              type: object
+              properties:
+                nome:
+                  type: string
+              required:
+              - nome
+  /admin/tipos/{id}:
+    patch:
+      tags:
+      - Administração
+      summary: Editar tipos
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tipo'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: *id004
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags:
+      - Administração
+      summary: Desativar sem apagar histórico
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tipo'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /admin/areas:
+    get:
+      tags:
+      - Administração
+      summary: Listar areas
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Area'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+    post:
+      tags:
+      - Administração
+      summary: Cadastrar areas
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Area'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: &id006
+              type: object
+              properties:
+                nome:
+                  type: string
+                latitude: &id005
+                  type: number
+                longitude: *id005
+                raioMetros: *id005
+              required:
+              - nome
+              - latitude
+              - longitude
+              - raioMetros
+  /admin/areas/{id}:
+    patch:
+      tags:
+      - Administração
+      summary: Editar areas
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Area'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: *id006
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags:
+      - Administração
+      summary: Desativar sem apagar histórico
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Area'
+        '400':
+          description: Entrada inválida
+        '401':
+          description: Sessão ausente, inválida ou expirada
+        '403':
+          description: Acesso negado
+        '404':
+          description: Não encontrado
+        '409':
+          description: Conflito de regra de negócio
+        '500':
+          description: Erro interno
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /estatisticas:
+    get:
+      operationId: getEstatisticas
+      summary: Consulta estatísticas de ocorrências
+      parameters:
+      - name: regiaoId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: periodo
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - semana
+          - mes
+          - ano
+      responses:
+        '200':
+          description: Estatísticas da região e período
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      tags:
+      - Estatísticas
+  /admin/relatorio:
+    get:
+      operationId: getRelatorioAdministrativo
+      summary: Gera relatório administrativo
+      parameters:
+      - name: inicio
+        in: query
+        required: false
+        description: Data inicial inclusiva no formato AAAA-MM-DD
+        schema:
+          type: string
+          format: date
+      - name: fim
+        in: query
+        required: false
+        description: Data final inclusiva no formato AAAA-MM-DD
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Relatório agregado do período
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Acesso restrito ao administrador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      tags:
+      - Administração
+components:
+  responses:
+    Unauthorized:
+      description: Usuário não autenticado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    BadRequest:
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: Falha ao processar a solicitação
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+    ErrorResponse:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: string
+    Usuario:
+      type: object
+      properties:
+        id:
+          type: string
+        nomeUsuario:
+          type: string
+        email:
+          type: string
+          format: email
+        perfil:
+          type: string
+          enum:
+          - usuario
+          - administrador
+        areasIds:
+          type: array
+          items:
+            type: string
+        todasAreas: *id001
+    Cadastro:
+      type: object
+      properties:
+        nomeUsuario:
+          type: string
+        email:
+          type: string
+          format: email
+        senha:
+          type: string
+          minLength: 8
+          format: password
+      required:
+      - nomeUsuario
+      - email
+      - senha
+    Login:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        senha:
+          type: string
+          format: password
+      required:
+      - email
+      - senha
+    Sessao:
+      type: object
+      properties:
+        token:
+          type: string
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+      required:
+      - token
+      - usuario
+    Anexo:
+      type: object
+      properties:
+        base64:
+          type: string
+          description: Base64 puro, sem prefixo data URI; arquivo até 10 MB
+        mime:
+          type: string
+        tamanho: *id002
+      required:
+      - base64
+    CriarOcorrencia:
+      type: object
+      properties:
+        tipo:
+          type: string
+        descricao:
+          type: string
+          maxLength: 4000
+        latitude: *id005
+        longitude: *id005
+        anexo:
+          $ref: '#/components/schemas/Anexo'
+      required:
+      - tipo
+      - descricao
+      - latitude
+      - longitude
+    Ocorrencia:
+      type: object
+      properties:
+        id:
+          type: string
+        tipo:
+          type: string
+        tipoId:
+          type: string
+        descricao:
+          type: string
+        latitude: *id005
+        longitude: *id005
+        status: *id003
+        criadaEm:
+          type: string
+          format: date-time
+        statusAtualizadoEm:
+          type: string
+          format: date-time
+        areaId:
+          type: string
+        meu: *id001
+        confirmacoes: *id002
+        negacoes: *id002
+        meuVoto:
+          type:
+          - string
+          - 'null'
+        anexo:
+          oneOf:
+          - type: object
+            properties:
+              mime:
+                type: string
+              tamanho: *id002
+          - type: 'null'
+    Tipo:
+      type: object
+      properties:
+        id:
+          type: string
+        nome:
+          type: string
+        ativo: *id001
+    Area:
+      type: object
+      properties:
+        id:
+          type: string
+        nome:
+          type: string
+        latitude: *id005
+        longitude: *id005
+        raioMetros: *id005
+        ativo: *id001
+    Preferencias:
+      type: object
+      properties:
+        types:
+          type: array
+          items:
+            type: string
+        center:
+          type: object
+          properties:
+            lat: *id005
+            lng: *id005
+          required:
+          - lat
+          - lng
+        radiusKm: *id005
+      required:
+      - types
+      - center
+      - radiusKm
+    Notificacao:
+      type: object
+      properties:
+        id:
+          type: string
+        occurrenceId:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        createdAt:
+          type: string
+        read: *id001
+        kind:
+          type: string
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+- bearerAuth: []
