@@ -7,6 +7,7 @@ const path = require("node:path");
 jest.mock("../src/repositories/ocorrencias.repository", () => ({
   criar: jest.fn(),
   listar: jest.fn(),
+  atualizar: jest.fn(),
 }));
 
 // Base temporária e isolada para os testes.
@@ -105,6 +106,13 @@ describe("ocorrências", () => {
         id: "1",
         tipo: "Limpeza",
         descricao: "Lixo acumulado",
+        userId: "usuario-teste",
+      },
+      {
+        id: "2",
+        tipo: "Iluminação",
+        descricao: "Registro de outra pessoa",
+        userId: "outro-usuario",
       },
     ];
 
@@ -112,10 +120,26 @@ describe("ocorrências", () => {
       ocorrencias
     );
 
-    const response = await request(app).get("/ocorrencias");
+    const appAutenticado = require("../src/app").criarApp({
+      autenticar: (request, _response, next) => {
+        request.user = { id: "usuario-teste" };
+        next();
+      },
+    });
+    const response = await request(appAutenticado).get("/ocorrencias");
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual(ocorrencias);
+    expect(response.body).toEqual([ocorrencias[0]]);
+  });
+
+  it("não lista ocorrências sem identidade autenticada", async () => {
+    const response = await request(app).get("/ocorrencias");
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({
+      error: "Não autenticado",
+    });
+    expect(ocorrenciaRepository.listar).not.toHaveBeenCalled();
   });
 
   it("cria uma ocorrência válida", async () => {

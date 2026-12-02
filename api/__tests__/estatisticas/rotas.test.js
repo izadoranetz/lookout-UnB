@@ -1,18 +1,17 @@
-const express = require("express");
 const request = require("supertest");
 
 const app = require("../../src/server");
+const { criarApp } = require("../../src/app");
 const estatisticasService = require("../../src/services/estatisticas.service");
 const fixtures = require("../../test-support/fixtures");
 
 function criarAppAutenticado(usuario) {
-  const appAutenticado = express();
-  appAutenticado.use((request, _response, next) => {
-    request.usuario = usuario;
-    next();
+  return criarApp({
+    autenticar: (request, _response, next) => {
+      request.user = usuario;
+      next();
+    },
   });
-  appAutenticado.use(app);
-  return appAutenticado;
 }
 
 describe("Rotas de estatísticas e relatório", () => {
@@ -23,13 +22,13 @@ describe("Rotas de estatísticas e relatório", () => {
   it("GET /estatisticas sem usuário responde 401", async () => {
     await request(app)
       .get("/estatisticas?regiaoId=darcy-ribeiro&periodo=mes")
-      .expect(401, { error: "Usuário não autenticado" });
+      .expect(401, { error: "Token ausente" });
   });
 
   it("GET /admin/relatorio sem usuário responde 401", async () => {
     await request(app)
       .get("/admin/relatorio?inicio=2026-11-01&fim=2026-11-29")
-      .expect(401, { error: "Usuário não autenticado" });
+      .expect(401, { error: "Token ausente" });
   });
 
   it("GET /estatisticas encaminha usuário e filtros ao serviço", async () => {

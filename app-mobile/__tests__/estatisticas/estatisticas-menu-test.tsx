@@ -15,6 +15,10 @@ jest.mock("expo-router", () => ({
   },
 }));
 
+jest.mock("../../src/contexts/SessaoContext", () => ({
+  useSessao: () => ({ token: "jwt-teste", sair: jest.fn() }),
+}));
+
 jest.mock("react-native-maps", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   const { View } =

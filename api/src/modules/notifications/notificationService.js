@@ -111,7 +111,26 @@ function createNotificationService({ store, sendPush }) {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
-  return { notifyStatusChange, notifyNewOccurrence, listForUser };
+  async function markAsRead(userId, notificationId) {
+    const data = store.read();
+    const notification = data.notifications.find(
+      item =>
+        item.id === String(notificationId) &&
+        item.userId === String(userId)
+    );
+    if (!notification) return null;
+
+    notification.read = true;
+    store.write(data);
+    return notification;
+  }
+
+  return {
+    notifyStatusChange,
+    notifyNewOccurrence,
+    listForUser,
+    markAsRead,
+  };
 }
 
 module.exports = { createNotificationService };

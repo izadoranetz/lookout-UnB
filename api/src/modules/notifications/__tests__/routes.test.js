@@ -2,25 +2,39 @@ const express = require("express");
 const request = require("supertest");
 const { createMemoryStore } = require("../jsonStore");
 const { createNotificationsModule } = require("../createModule");
+const { createOccurrenceList } = require("../occurrenceLookup");
 const { makeLookup } = require("../testHelpers");
 
 function makeApp() {
-  const { getOccurrence } = makeLookup();
+  const { getOccurrence, occurrences } = makeLookup();
   const mod = createNotificationsModule({
     store: createMemoryStore(),
     getOccurrence,
+    listOccurrences: createOccurrenceList({
+      listar: async () =>
+        Object.values(occurrences).map((occurrence) => ({
+          ...occurrence,
+          tipo: occurrence.type,
+          descricao: occurrence.description ?? "Descrição",
+          latitude: occurrence.lat,
+          longitude: occurrence.lng,
+          criadaEm: occurrence.createdAt ?? "2026-12-01T00:00:00.000Z",
+        })),
+    }),
     sendPush: jest.fn(async () => {}),
   });
   const app = express();
   app.use(express.json());
   app.use(mod.router);
-  return app;
+  return { app, mod, occurrences };
 }
 
 describe("rotas de acompanhamento e notificações", () => {
   let app;
+  let mod;
+  let occurrences;
   beforeEach(() => {
-    app = makeApp();
+    ({ app, mod, occurrences } = makeApp());
   });
 
   test("sem usuário autenticado retorna 401", async () => {
@@ -40,6 +54,20 @@ describe("rotas de acompanhamento e notificações", () => {
   test("seguir ocorrência inexistente retorna 404 com mensagem", async () => {
     const res = await request(app).post("/occurrences/999/follow").set("x-user-id", "u1").expect(404);
     expect(res.body.error).toBeDefined();
+  });
+
+  test("lista ocorrências que podem ser acompanhadas", async () => {
+    const res = await request(app)
+      .get("/occurrences")
+      .set("x-user-id", "u1")
+      .expect(200);
+
+    expect(res.body.occurrences).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "1", type: "infraestrutura" }),
+      ])
+    );
+    expect(res.body.occurrences.map((item) => item.id)).not.toContain("3");
   });
 
   test("preferências: 400 sem tipo, 200 válidas, GET devolve o que foi salvo", async () => {
@@ -68,5 +96,23 @@ describe("rotas de acompanhamento e notificações", () => {
   test("lista de notificações começa vazia", async () => {
     const res = await request(app).get("/me/notifications").set("x-user-id", "u1").expect(200);
     expect(res.body.notifications).toEqual([]);
+  });
+
+  test("marca como lida apenas a notificação do usuário autenticado", async () => {
+    await mod.followService.follow("u1", "1");
+    const [notificacao] = await mod.notificationService.notifyStatusChange(
+      occurrences["1"]
+    );
+
+    const res = await request(app)
+      .patch(`/me/notifications/${notificacao.id}/read`)
+      .set("x-user-id", "u1")
+      .expect(200);
+    expect(res.body.notification.read).toBe(true);
+
+    await request(app)
+      .patch(`/me/notifications/${notificacao.id}/read`)
+      .set("x-user-id", "u2")
+      .expect(404);
   });
 });

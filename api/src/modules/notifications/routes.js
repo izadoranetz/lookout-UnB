@@ -13,8 +13,20 @@ function requireUser(req, res, next) {
   next();
 }
 
-function createNotificationsRouter({ followService, preferencesService, tokenService, notificationService }) {
+function createNotificationsRouter({
+  followService,
+  preferencesService,
+  tokenService,
+  notificationService,
+  listOccurrences,
+}) {
   const router = express.Router();
+
+  router.get("/occurrences", requireUser, async (req, res) => {
+    res.json({
+      occurrences: await listOccurrences(req.userId),
+    });
+  });
 
   router.get("/occurrences/:id/follow", requireUser, async (req, res) => {
     res.json({ following: await followService.isFollowing(req.userId, req.params.id) });
@@ -53,7 +65,17 @@ function createNotificationsRouter({ followService, preferencesService, tokenSer
     res.json({ notifications: await notificationService.listForUser(req.userId) });
   });
 
-   
+  router.patch("/me/notifications/:id/read", requireUser, async (req, res) => {
+    const notification = await notificationService.markAsRead(
+      req.userId,
+      req.params.id
+    );
+    if (!notification) {
+      return res.status(404).json({ error: "Notificação não encontrada" });
+    }
+    return res.json({ notification });
+  });
+
   router.use((err, _req, res, _next) => {
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
     console.error(err);

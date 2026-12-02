@@ -5,7 +5,12 @@ const { createNotificationService } = require("./notificationService");
 const { createNotificationsRouter } = require("./routes");
 
 /** Monta o módulo inteiro a partir das dependências (facilita os testes). */
-function createNotificationsModule({ store, getOccurrence, sendPush }) {
+function createNotificationsModule({
+  store,
+  getOccurrence,
+  listOccurrences = async () => [],
+  sendPush,
+}) {
   const followService = createFollowService({ store, getOccurrence });
   const preferencesService = createPreferencesService({ store });
   const tokenService = createTokenService({ store });
@@ -15,6 +20,7 @@ function createNotificationsModule({ store, getOccurrence, sendPush }) {
     preferencesService,
     tokenService,
     notificationService,
+    listOccurrences,
   });
 
   return {

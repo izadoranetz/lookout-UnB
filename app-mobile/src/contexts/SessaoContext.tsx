@@ -39,3 +39,7 @@ export function useSessao() {
     if (!ctx) throw new Error('useSessao deve ser usado dentro de SessaoProvider');
     return ctx;
 }
+
+export function useTokenSessao() {
+    return useContext(SessaoContext)?.token ?? null;
+}

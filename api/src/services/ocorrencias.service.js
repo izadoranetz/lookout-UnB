@@ -162,9 +162,21 @@ function criarServicoOcorrencias({
     return repositorio.listar();
   }
 
+  async function listarDoUsuario(userId) {
+    if (userId == null) {
+      throw criarErro(401, "Não autenticado");
+    }
+
+    const ocorrencias = await repositorio.listar();
+    return ocorrencias.filter(
+      ocorrencia => String(ocorrencia.userId) === String(userId)
+    );
+  }
+
   return {
     criar,
     listar,
+    listarDoUsuario,
   };
 }
 

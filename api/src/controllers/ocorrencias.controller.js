@@ -21,14 +21,20 @@ async function criar(request, response) {
   }
 }
 
-async function listar(_request, response) {
-  try {
-    const ocorrencias =
-      await ocorrenciaService.listar();
+async function listar(request, response) {
+  const userId = request.user?.id;
+  if (!userId) {
+    return response.status(401).json({
+      error: "Não autenticado",
+    });
+  }
 
-    response.json(ocorrencias);
+  try {
+    const ocorrencias = await ocorrenciaService.listarDoUsuario(userId);
+
+    return response.json(ocorrencias);
   } catch (error) {
-    response.status(500).json({
+    return response.status(500).json({
       error: error.message,
     });
   }

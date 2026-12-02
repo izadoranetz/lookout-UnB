@@ -1,7 +1,9 @@
 
 require("dotenv").config();
 
-const app = require("./app");
+const { criarApp } = require("./app");
+const { autenticarJwt } = require("./middlewares/autenticacao");
+const app = criarApp({ autenticar: autenticarJwt });
 
 const port = Number(process.env.PORT) || 3000;
 

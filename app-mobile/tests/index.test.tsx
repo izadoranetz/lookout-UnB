@@ -12,9 +12,16 @@ import {
   userEvent,
 } from "@testing-library/react-native";
 import * as Location from "expo-location";
+import { router } from "expo-router";
 import { Alert } from "react-native";
 
 import Mapa from "../src/app";
+
+jest.mock("expo-router", () => ({
+  router: {
+    push: jest.fn(),
+  },
+}));
 
 jest.mock("expo-location", () => ({
   PermissionStatus: {
@@ -29,6 +36,10 @@ jest.mock("expo-location", () => ({
 jest.mock("react-native-maps", () => ({
   __esModule: true,
   default: "View",
+}));
+
+jest.mock("../src/contexts/SessaoContext", () => ({
+  useSessao: () => ({ token: "jwt-teste", sair: jest.fn() }),
 }));
 
 const mockFetch = jest.fn<typeof fetch>();
@@ -62,6 +73,16 @@ async function openHistory() {
   await user.press(
     ui.getByRole("button", { name: "Histórico de ocorrências" }),
   );
+  return { ui, user };
+}
+
+async function openNotifications() {
+  const ui = await render(<Mapa />);
+  const user = userEvent.setup();
+
+  await ui.findByText("☰");
+  await user.press(ui.getByRole("button", { name: "Abrir menu" }));
+  await user.press(ui.getByRole("button", { name: "Notificações" }));
   return { ui, user };
 }
 
@@ -145,7 +166,11 @@ describe("tela de registro de ocorrências", () => {
       expect.stringMatching(/\/ocorrencias$/),
       expect.objectContaining({
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          Accept: "application/json",
+          Authorization: "Bearer jwt-teste",
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           tipo: "Limpeza",
           descricao: "Lixo acumulado",
@@ -229,7 +254,19 @@ describe("tela de registro de ocorrências", () => {
     ).toBeTruthy();
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringMatching(/\/ocorrencias$/),
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: "Bearer jwt-teste",
+        }),
+      }),
     );
+  });
+
+  it("navega para a tela de notificações", async () => {
+    await openNotifications();
+
+    expect(router.push).toHaveBeenCalledWith("/notificacoes");
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it("informa quando ainda não há ocorrências", async () => {

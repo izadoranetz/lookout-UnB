@@ -5,7 +5,6 @@ import {
   Alert,
   FlatList,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +14,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import MapView from "react-native-maps";
+import { requisitarAutenticado } from "../api/requisitarAutenticado";
 import { useSessao } from "../contexts/SessaoContext";
 
 type Ocorrencia = {
@@ -36,18 +36,8 @@ const tipos_ocorrencia = [
   "Outro",
 ];
 
-function obterUrlApi() {
-  if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL.replace(/\/$/, "");
-  }
-  if (Platform.OS === "android") {
-    return "http://10.0.2.2:3000";
-  }
-  return "http://localhost:3000";
-}
-
 export default function Mapa() {
-  const { sair } = useSessao();
+  const { sair, token } = useSessao();
   const [posicao, setPosicao] = useState<{
     latitude: number;
     longitude: number;
@@ -82,15 +72,10 @@ export default function Mapa() {
     setErroHistorico(null);
 
     try {
-      const response = await fetch(`${obterUrlApi()}/ocorrencias`);
-      if (!response.ok) {
-        const body = await response.json();
-        throw new Error(
-            body.error || "Não foi possível carregar o histórico.",
-        );
-      }
-
-      const lista: Ocorrencia[] = await response.json();
+      const lista = await requisitarAutenticado<Ocorrencia[]>(
+        "/ocorrencias",
+        token,
+      );
       setOcorrencias(lista);
     } catch (error) {
       setErroHistorico(
@@ -112,6 +97,10 @@ export default function Mapa() {
     if (nome === "Histórico de ocorrências") {
       setHistoricoAberto(true);
       void carregarHistorico();
+      return;
+    }
+    if (nome === "Notificações") {
+      router.push("/notificacoes");
       return;
     }
     Alert.alert(nome, "Em breve");
@@ -142,21 +131,19 @@ export default function Mapa() {
 
     setSalvando(true);
     try {
-      const response = await fetch(`${obterUrlApi()}/ocorrencias`, {
+      await requisitarAutenticado<Ocorrencia>(
+        "/ocorrencias",
+        token,
+        {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           tipo,
           descricao: descricao.trim(),
           latitude: posicao.latitude,
           longitude: posicao.longitude,
         }),
-      });
-
-      const body = await response.json();
-      if (!response.ok) {
-        throw new Error(body.error || "Não foi possível salvar a ocorrência.");
-      }
+        },
+      );
 
       setRegistroAberto(false);
       setTipo("");
@@ -237,6 +224,13 @@ export default function Mapa() {
                   }}
               >
                 <Text style={styles.itemTexto}>Estatísticas</Text>
+              </Pressable>
+              <Pressable
+                  accessibilityRole="button"
+                  style={styles.item}
+                  onPress={() => opcaoMenu("Notificações")}
+              >
+                <Text style={styles.itemTexto}>Notificações</Text>
               </Pressable>
               <Pressable
                   accessibilityRole="button"

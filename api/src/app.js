@@ -11,7 +11,6 @@ const usuariosRoutes = require("./routes/usuarios.routes");
 const estatisticasRoutes = require("./routes/estatisticas.routes");
 const authRoutes = require("./routes/auth.routes");
 const {
-  autenticarJwt,
   exigirPerfil,
   PERFIL_ADMIN,
 } = require("./middlewares/autenticacao");
@@ -92,8 +91,8 @@ function criarApp({ autenticar } = {}) {
   // Login (UC02). Rota pública: precisa vir antes da proteção abaixo.
   app.use("/auth", authRoutes);
 
-  // Quando o login estiver integrado, os módulos
-  // existentes também receberão a sessão autenticada.
+  // O servidor real injeta autenticarJwt; fábricas sem middleware ficam
+  // disponíveis para testes isolados das rotas.
   if (autenticar) {
     app.use("/ocorrencias", autenticacao);
     app.use("/estatisticas", autenticacao);

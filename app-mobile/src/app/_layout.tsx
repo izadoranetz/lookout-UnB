@@ -11,6 +11,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={estaLogado} redirectTo="/entrar">
           <Stack.Screen name="index" />
+          <Stack.Screen name="notificacoes" />
         </Stack.Protected>
 
         <Stack.Protected guard={!estaLogado} redirectTo="/">
@@ -35,11 +36,11 @@ function Rotas() {
 
   return (
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={estaLogado}>
+        <Stack.Protected guard={estaLogado} redirectTo="/entrar">
           <Stack.Screen name="index" />
         </Stack.Protected>
 
-        <Stack.Protected guard={!estaLogado}>
+        <Stack.Protected guard={!estaLogado} redirectTo="/">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>

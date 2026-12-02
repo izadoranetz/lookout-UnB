@@ -141,6 +141,35 @@ describe("integração do servidor", () => {
     );
   });
 
+  it("lista somente ocorrências do usuário autenticado", async () => {
+    jest.spyOn(ocorrenciaRepository, "listar")
+      .mockResolvedValue([
+        {
+          id: "ocorrencia-propria",
+          userId: administrador.id,
+        },
+        {
+          id: "ocorrencia-alheia",
+          userId: "outro-usuario",
+        },
+        {
+          id: "ocorrencia-legada",
+        },
+      ]);
+
+    const resposta = await request(
+      appAutenticado(administrador)
+    ).get("/ocorrencias");
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body).toEqual([
+      {
+        id: "ocorrencia-propria",
+        userId: administrador.id,
+      },
+    ]);
+  });
+
   it("preserva a identidade esperada pelas estatísticas", async () => {
     const consultar = jest
       .spyOn(estatisticasService, "consultar")

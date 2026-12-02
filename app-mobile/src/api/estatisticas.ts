@@ -1,4 +1,7 @@
-import { obterUrlApi } from "./url";
+import {
+  ErroRequisicaoAutenticada,
+  requisitarAutenticado,
+} from "./requisitarAutenticado";
 
 export type PeriodoEstatisticas = "semana" | "mes" | "ano";
 
@@ -35,6 +38,7 @@ export type RespostaEstatisticas =
 type ParametrosConsulta = {
   periodo: PeriodoEstatisticas;
   regiaoId?: string;
+  token?: string | null;
 };
 
 export class NaoAutenticadoError extends Error {
@@ -54,27 +58,25 @@ export class ErroTecnicoError extends Error {
 export async function consultarEstatisticas({
   periodo,
   regiaoId,
+  token = null,
 }: ParametrosConsulta): Promise<RespostaEstatisticas> {
   const parametros = [`periodo=${encodeURIComponent(periodo)}`];
   if (regiaoId) {
     parametros.push(`regiaoId=${encodeURIComponent(regiaoId)}`);
   }
 
-  let response: Response;
   try {
-    response = await fetch(
-      `${obterUrlApi()}/estatisticas?${parametros.join("&")}`,
+    return await requisitarAutenticado<RespostaEstatisticas>(
+      `/estatisticas?${parametros.join("&")}`,
+      token,
     );
-  } catch {
+  } catch (error) {
+    if (
+      error instanceof ErroRequisicaoAutenticada &&
+      error.status === 401
+    ) {
+      throw new NaoAutenticadoError();
+    }
     throw new ErroTecnicoError();
   }
-
-  if (response.status === 401) {
-    throw new NaoAutenticadoError();
-  }
-  if (!response.ok) {
-    throw new ErroTecnicoError();
-  }
-
-  return response.json();
 }

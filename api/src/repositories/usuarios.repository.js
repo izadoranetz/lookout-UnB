@@ -2,6 +2,14 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
+function caminhoDoArquivo() {
+  const dataDir =
+    process.env.DATA_DIR ||
+    path.join(__dirname, "..", "data");
+
+  return path.join(dataDir, "usuarios.json");
+}
+
 async function listar() {
   const dataDir =
     process.env.DATA_DIR ||
