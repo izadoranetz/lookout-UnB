@@ -1,59 +1,29 @@
-/* //_layout.tsx somente do front das telas de login e cadastro, a ideia é liberar ele quando a tela de login direcionar
 import { Stack } from 'expo-router';
-
-
-// TODO: virá do contexto de sessão quando o login funcionar.
-// false = o app abre na tela de login. true = abre o mapa.
-const estaLogado = false;
-
-export default function RootLayout() {
-  return (
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={estaLogado} redirectTo="/entrar">
-          <Stack.Screen name="index" />
-          <Stack.Screen name="notificacoes" />
-        </Stack.Protected>
-
-        <Stack.Protected guard={!estaLogado} redirectTo="/">
-          <Stack.Screen name="(auth)" />
-        </Stack.Protected>
-      </Stack>
-  );
-}
-
-
-import { Stack } from "expo-router";
-
-export default function RootLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
-}
-*/
-import { Stack } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessaoProvider, useSessao } from '../contexts/SessaoContext';
-
+import { cores } from '../theme';
 function Rotas() {
-  const { estaLogado } = useSessao();
-
-  return (
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={estaLogado} redirectTo="/entrar">
-          <Stack.Screen name="index" />
-          <Stack.Screen name="notificacoes" />
-          <Stack.Screen name="admin" />
-            <Stack.Screen name="minha-conta" />
-        </Stack.Protected>
-
-        <Stack.Protected guard={!estaLogado} redirectTo="/">
-          <Stack.Screen name="(auth)" />
-        </Stack.Protected>
-      </Stack>
-  );
+  const { estaLogado, carregando, usuario } = useSessao();
+  if(carregando) return <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:cores.fundo}}><ActivityIndicator size="large" color={cores.primaria}/></View>;
+  return <Stack screenOptions={{headerShown:false}}>
+    <Stack.Protected guard={estaLogado}>
+      <Stack.Screen name="index"/>
+      <Stack.Screen name="registrar"/>
+      <Stack.Screen name="ocorrencia/[id]"/>
+      <Stack.Screen name="minhas"/>
+      <Stack.Screen name="acompanhadas"/>
+      <Stack.Screen name="notificacoes"/>
+      <Stack.Screen name="preferencias"/>
+      <Stack.Screen name="perfil"/>
+      <Stack.Screen name="estatisticas/index"/>
+      <Stack.Protected guard={usuario?.perfil==='administrador'}>
+        <Stack.Screen name="admin/index"/>
+        <Stack.Screen name="admin/configuracoes"/>
+        <Stack.Screen name="admin/relatorio"/>
+      </Stack.Protected>
+    </Stack.Protected>
+    <Stack.Protected guard={!estaLogado}><Stack.Screen name="(auth)"/></Stack.Protected>
+  </Stack>;
 }
-
-export default function RootLayout() {
-  return (
-      <SessaoProvider>
-        <Rotas />
-      </SessaoProvider>
-  );
-}
+export default function RootLayout() { return <SafeAreaProvider><SessaoProvider><Rotas/></SessaoProvider></SafeAreaProvider>; }

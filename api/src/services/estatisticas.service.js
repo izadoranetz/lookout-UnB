@@ -166,6 +166,7 @@ function distanciaMetros(primeira, segunda) {
 }
 
 function encontrarArea(ocorrencia, areas) {
+  if (ocorrencia.areaId) return areas.find(a => a.id === ocorrencia.areaId) || null;
   if (
     !Number.isFinite(ocorrencia.latitude) ||
     !Number.isFinite(ocorrencia.longitude)
@@ -368,12 +369,7 @@ async function gerarRelatorio({ usuario, inicio, fim }) {
   const totaisPorArea = new Map(areas.map((area) => [area.id, 0]));
 
   for (const ocorrencia of ocorrenciasNoPeriodo) {
-    if (totaisPorTipo.has(ocorrencia.tipo)) {
-      totaisPorTipo.set(
-        ocorrencia.tipo,
-        totaisPorTipo.get(ocorrencia.tipo) + 1,
-      );
-    }
+    totaisPorTipo.set(ocorrencia.tipo, (totaisPorTipo.get(ocorrencia.tipo) || 0) + 1);
 
     const status = normalizarStatusRelatorio(ocorrencia.status);
     totaisPorStatus.set(status, totaisPorStatus.get(status) + 1);
@@ -404,7 +400,7 @@ async function gerarRelatorio({ usuario, inicio, fim }) {
     pesquisas: totalPesquisas,
     ocorrencias: {
       total: ocorrenciasNoPeriodo.length,
-      porTipo: tipos.map((tipo) => ({
+      porTipo: [...totaisPorTipo.keys()].map((tipo) => ({
         tipo,
         total: totaisPorTipo.get(tipo),
       })),

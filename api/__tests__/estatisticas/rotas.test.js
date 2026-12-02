@@ -6,12 +6,7 @@ const estatisticasService = require("../../src/services/estatisticas.service");
 const fixtures = require("../../test-support/fixtures");
 
 function criarAppAutenticado(usuario) {
-  return criarApp({
-    autenticar: (request, _response, next) => {
-      request.user = usuario;
-      next();
-    },
-  });
+  return criarApp({autenticar:(req,_res,next)=>{req.user=usuario;next();}});
 }
 
 describe("Rotas de estatísticas e relatório", () => {

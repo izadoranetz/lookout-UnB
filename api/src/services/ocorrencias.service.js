@@ -1,5 +1,6 @@
 
 const crypto = require("node:crypto");
+const { validarAnexo, persistirAnexo, descartarAnexo } = require("../lib/anexos");
 
 const ocorrenciaRepository =
   require("../repositories/ocorrencias.repository");
@@ -7,9 +8,6 @@ const ocorrenciaRepository =
 const usuarioRepository =
   require("../repositories/usuarios.repository");
 
-const {
-  criarModuloConfiguracoes,
-} = require("../modules/admin/configuracoesModule");
 
 function criarErro(statusCode, mensagem) {
   const erro = new Error(mensagem);
@@ -76,6 +74,9 @@ function criarServicoOcorrencias({
       );
     }
 
+    if (descricao.length > 4000) throw criarErro(400, "Descrição muito longa (máximo 4000 caracteres)");
+    const anexo = validarAnexo(data.anexo);
+
     const area =
       await configuracoes.validarLocalizacao(
         data.latitude,
@@ -125,6 +126,8 @@ function criarServicoOcorrencias({
       statusAtualizadoEm: dataAtual,
     };
 
+    if (anexo) ocorrencia.anexo = await persistirAnexo(anexo);
+
     // A identidade deve vir da sessão autenticada,
     // nunca diretamente do corpo da requisição.
     if (userIdAutenticado != null) {
@@ -132,9 +135,8 @@ function criarServicoOcorrencias({
         String(userIdAutenticado);
     }
 
-    await repositorio.criar(
-      ocorrencia
-    );
+    try { await repositorio.criar(ocorrencia); }
+    catch (erro) { await descartarAnexo(ocorrencia.anexo).catch(registrarFalhaNotificacao); throw erro; }
 
     // US11: somente após persistir a ocorrência.
     if (
@@ -162,35 +164,27 @@ function criarServicoOcorrencias({
     return repositorio.listar();
   }
 
-  async function listarDoUsuario(userId) {
-    if (userId == null) {
-      throw criarErro(401, "Não autenticado");
-    }
-
-    const ocorrencias = await repositorio.listar();
-    return ocorrencias.filter(
-      ocorrencia => String(ocorrencia.userId) === String(userId)
-    );
-  }
-
   return {
     criar,
     listar,
-    listarDoUsuario,
   };
 }
 
-const configuracoes =
-  criarModuloConfiguracoes().servico;
+const obterConfiguracoes = () => require("../modules/admin/configuracoesModule").criarModuloConfiguracoes().servico;
+const configuracoes = {
+  listarTiposAtivos: (...args) => obterConfiguracoes().listarTiposAtivos(...args),
+  validarLocalizacao: (...args) => obterConfiguracoes().validarLocalizacao(...args),
+};
 
 const servico = criarServicoOcorrencias({
   repositorio: ocorrenciaRepository,
   usuarioRepository,
   configuracoes,
 
-  notificarNovaOcorrencia: ocorrencia =>
-    require("../modules/notifications")
-      .notifyNewOccurrence(ocorrencia),
+  notificarNovaOcorrencia: async ocorrencia => {
+    const tipo = (await configuracoes.listarTiposAtivos()).find(t=>t.nome===ocorrencia.type);
+    return require("../modules/notifications").notifyNewOccurrence({...ocorrencia, tipoId:tipo?.id});
+  },
 });
 
 module.exports = {

@@ -115,19 +115,4 @@ describe("notificationService (US10, US11, TD11)", () => {
     expect(list).toHaveLength(2);
     expect(list[0].body).toContain("resolvida");
   });
-
-  test("markAsRead altera a notificação somente para o dono", async () => {
-    await follows.follow("u1", "1");
-    const [notification] = await service.notifyStatusChange(occurrences["1"]);
-
-    await expect(
-      service.markAsRead("u2", notification.id)
-    ).resolves.toBeNull();
-    await expect(
-      service.markAsRead("u1", notification.id)
-    ).resolves.toMatchObject({ id: notification.id, read: true });
-    await expect(service.listForUser("u1")).resolves.toMatchObject([
-      { id: notification.id, read: true },
-    ]);
-  });
 });

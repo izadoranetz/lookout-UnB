@@ -1,10 +1,14 @@
-import { Platform } from 'react-native';
+import { obterUrlApi } from './url';
+import { fetchComPrazo } from './http';
+export { obterUrlApi } from './url';
 
 export interface UsuarioSessao {
     id: string;
     nomeUsuario: string;
     email: string;
     perfil: string;
+    areasIds?: string[];
+    todasAreas?: boolean;
 }
 
 export interface RespostaLogin {
@@ -33,20 +37,10 @@ export class ErroApi extends Error {
     }
 }
 
-export function obterUrlApi() {
-    if (process.env.EXPO_PUBLIC_API_URL) {
-        return process.env.EXPO_PUBLIC_API_URL.replace(/\/$/, '');
-    }
-    if (Platform.OS === 'android') {
-        return 'http://10.0.2.2:3000';
-    }
-    return 'http://localhost:3000';
-}
-
 async function enviar(caminho: string, corpo: unknown) {
     let resposta: Response;
     try {
-        resposta = await fetch(`${obterUrlApi()}${caminho}`, {
+        resposta = await fetchComPrazo(`${obterUrlApi()}${caminho}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(corpo),

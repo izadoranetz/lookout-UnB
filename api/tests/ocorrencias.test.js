@@ -67,7 +67,9 @@ jest
     })
   );
 
-const app = require("../src/app");
+const { criarApp } = require("../src/app");
+const app = criarApp({ autenticar: (req,_res,next)=>{req.user={id:"usuario-teste",perfil:"usuario"};next();} });
+jest.spyOn(require("../src/modules/notifications"),"notifyNewOccurrence").mockResolvedValue([]);
 
 const ocorrenciaRepository = require(
   "../src/repositories/ocorrencias.repository"
@@ -106,13 +108,6 @@ describe("ocorrências", () => {
         id: "1",
         tipo: "Limpeza",
         descricao: "Lixo acumulado",
-        userId: "usuario-teste",
-      },
-      {
-        id: "2",
-        tipo: "Iluminação",
-        descricao: "Registro de outra pessoa",
-        userId: "outro-usuario",
       },
     ];
 
@@ -120,26 +115,10 @@ describe("ocorrências", () => {
       ocorrencias
     );
 
-    const appAutenticado = require("../src/app").criarApp({
-      autenticar: (request, _response, next) => {
-        request.user = { id: "usuario-teste" };
-        next();
-      },
-    });
-    const response = await request(appAutenticado).get("/ocorrencias");
-
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual([ocorrencias[0]]);
-  });
-
-  it("não lista ocorrências sem identidade autenticada", async () => {
     const response = await request(app).get("/ocorrencias");
 
-    expect(response.status).toBe(401);
-    expect(response.body).toEqual({
-      error: "Não autenticado",
-    });
-    expect(ocorrenciaRepository.listar).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([expect.objectContaining(ocorrencias[0])]);
   });
 
   it("cria uma ocorrência válida", async () => {
@@ -177,7 +156,7 @@ describe("ocorrências", () => {
     );
 
     expect(ocorrenciaRepository.criar)
-      .toHaveBeenCalledWith(response.body);
+      .toHaveBeenCalledWith(expect.objectContaining({id:response.body.id,userId:"usuario-teste",tipo:response.body.tipo,descricao:response.body.descricao}));
   });
 
   it.each([

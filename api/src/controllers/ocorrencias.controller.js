@@ -1,43 +1,19 @@
-
-const ocorrenciaService = require(
-  "../services/ocorrencias.service"
-);
-
-async function criar(request, response) {
+const ocorrenciaService = require('../services/ocorrencias.service');
+const gestao = require('../services/ocorrenciasGestao');
+async function criar(request, response, next) {
   try {
-    const ocorrencia = await ocorrenciaService.criar(
-      request.body,
-      request.user?.nomeUsuario ?? null,
-      request.user?.id ?? null
-    );
-
-    response.status(201).json(ocorrencia);
-  } catch (error) {
-    const status = error.statusCode || 500;
-
-    response.status(status).json({
-      error: error.message,
-    });
-  }
+    const ocorrencia = await ocorrenciaService.criar(request.body, request.user?.nomeUsuario ?? null, request.user?.id ?? null);
+    response.status(201).json(gestao.publico(ocorrencia, request.user));
+  } catch (error) { next(error); }
 }
-
-async function listar(request, response) {
-  const userId = request.user?.id;
-  if (!userId) {
-    return response.status(401).json({
-      error: "Não autenticado",
-    });
-  }
-
+async function listar(request,response,next) { try { response.json(await gestao.listar(request.user,request.query)); } catch(e) { next(e); } }
+async function detalhe(request,response,next) { try { response.json(await gestao.detalhe(request.params.id,request.user)); } catch(e) { next(e); } }
+async function anexo(request,response,next) {
   try {
-    const ocorrencias = await ocorrenciaService.listarDoUsuario(userId);
-
-    return response.json(ocorrencias);
-  } catch (error) {
-    return response.status(500).json({
-      error: error.message,
-    });
-  }
+    const a = await gestao.anexo(request.params.id);
+    response.json(a);
+  } catch(e) { next(e); }
 }
-
-module.exports = { criar, listar };
+async function votar(request,response,next) { try { response.json(await gestao.votar(request.params.id,request.user,request.body?.valor)); } catch(e) { next(e); } }
+async function excluir(request,response,next) { try { await gestao.excluir(request.params.id,request.user); response.status(204).end(); } catch(e) { next(e); } }
+module.exports = { criar,listar,detalhe,anexo,votar,excluir };

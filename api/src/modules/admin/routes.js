@@ -2,6 +2,12 @@
 const express = require('express');
 const { ErroAdmin } = require('./ocorrenciasAdmin');
 
+function semDadosPesados(o) {
+  const { anexo, ...resto } = o;
+  delete resto.votos;
+  return anexo ? { ...resto, anexo: { mime: anexo.mime, tamanho: anexo.tamanho } } : resto;
+}
+
 function tratarErro(res, erro) {
   if (erro instanceof ErroAdmin) {
     return res.status(erro.statusCode).json({
@@ -25,7 +31,7 @@ function criarRouterAdmin(servico) {
         req.query.status
       );
 
-      return res.status(200).json(resultado);
+      return res.status(200).json({ ...resultado, ocorrencias: resultado.ocorrencias.map(semDadosPesados) });
     } catch (erro) {
       return tratarErro(res, erro);
     }
@@ -40,7 +46,7 @@ function criarRouterAdmin(servico) {
         req.body?.status
       );
 
-      return res.status(200).json(resultado);
+      return res.status(200).json({ ...resultado, ocorrencia: semDadosPesados(resultado.ocorrencia) });
     } catch (erro) {
       return tratarErro(res, erro);
     }

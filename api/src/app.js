@@ -1,157 +1,60 @@
-
-const fs = require("node:fs");
-const path = require("node:path");
-const cors = require("cors");
-const express = require("express");
-const swaggerUi = require("swagger-ui-express");
-const YAML = require("yaml");
-
-const ocorrenciaRoutes = require("./routes/ocorrencias.routes");
-const usuariosRoutes = require("./routes/usuarios.routes");
-const estatisticasRoutes = require("./routes/estatisticas.routes");
-const authRoutes = require("./routes/auth.routes");
-const {
-  exigirPerfil,
-  PERFIL_ADMIN,
-} = require("./middlewares/autenticacao");
-
-
-const ocorrenciaRepository = require(
-    "./repositories/ocorrencias.repository"
-);
-
-const { criarModuloAdmin } = require(
-    "./modules/admin/adminModule"
-);
-
-const notificacoes = require("./modules/notifications");
-
-const openApiSpec = YAML.parse(
-    fs.readFileSync(
-        path.join(__dirname, "../openapi.yaml"),
-        "utf8"
-    )
-);
-
-function bloquearSemLogin(_request, response) {
-  return response.status(401).json({
-    error: "Não autenticado",
-  });
-}
-
-function exigirUsuario(request, response, next) {
-  if (!request.user?.id) {
-    return bloquearSemLogin(request, response);
-  }
-
-  // Compatibilidade com o módulo de estatísticas.
-  request.usuario = request.user;
-
+const fs = require('node:fs');
+const path = require('node:path');
+const cors = require('cors');
+const express = require('express');
+const swaggerUi = require('swagger-ui-express');
+const YAML = require('yaml');
+const ocorrenciaRoutes = require('./routes/ocorrencias.routes');
+const usuariosRoutes = require('./routes/usuarios.routes');
+const estatisticasRoutes = require('./routes/estatisticas.routes');
+const authRoutes = require('./routes/auth.routes');
+const { autenticarJwt, exigirPerfil, PERFIL_ADMIN } = require('./middlewares/autenticacao');
+const { revogar } = require('./lib/sessoes');
+const ocorrenciaRepository = require('./repositories/ocorrencias.repository');
+const { criarModuloAdmin } = require('./modules/admin/adminModule');
+const { criarRepositorioConfiguracoesPadrao } = require('./modules/admin/configuracoesBase');
+const notificacoes = require('./modules/notifications');
+const openApiSpec = YAML.parse(fs.readFileSync(path.join(__dirname,'../openapi.yaml'),'utf8'));
+function exigirUsuario(req,res,next) {
+  if (!req.user?.id) return res.status(401).json({error:'Não autenticado'});
+  req.usuario = req.user;
   next();
 }
-
-function criarApp({ autenticar } = {}) {
-  if (
-      autenticar !== undefined &&
-      typeof autenticar !== "function"
-  ) {
-    throw new TypeError(
-        "Middleware de autenticação inválido"
-    );
-  }
-
+function criarApp({ autenticar = autenticarJwt } = {}) {
+  if (typeof autenticar !== 'function') throw new TypeError('Middleware inválido');
   const app = express();
-
   const autenticacao = express.Router();
-
-  autenticacao.use(
-      autenticar || bloquearSemLogin,
-      exigirUsuario
-  );
-
+  autenticacao.use(autenticar, exigirUsuario);
+  app.disable('x-powered-by');
   app.use(cors());
-  app.use(express.json());
-
-  // Documentação da API.
-  app.get("/api-docs.json", (_request, response) => {
-    response.json(openApiSpec);
+  app.use(express.json({limit:'15mb'}));
+  app.get('/api-docs.json', (_req,res)=>res.json(openApiSpec));
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
+  app.get('/health', (_req,res)=>res.json({status:'ok'}));
+  app.use('/auth',authRoutes);
+  app.get('/auth/me',autenticacao,(req,res)=>res.json({usuario:req.user}));
+  app.post('/auth/logout',autenticacao,async(req,res)=>{ if(req.auth) await revogar(req.auth); res.status(204).end(); });
+  app.use('/usuarios',usuariosRoutes);
+  app.use('/ocorrencias',autenticacao,ocorrenciaRoutes);
+  app.get('/configuracoes',autenticacao,async(_req,res)=>{
+    const dados = await criarRepositorioConfiguracoesPadrao().ler();
+    res.json({ tipos:dados.tipos.filter(t=>t.ativo), areas:dados.areas.filter(a=>a.ativo) });
   });
-
-  app.use(
-      "/api-docs",
-      swaggerUi.serve,
-      swaggerUi.setup(openApiSpec)
-  );
-
-  // Verificação de disponibilidade.
-  app.get("/health", (_request, response) => {
-    response.json({ status: "ok" });
-  });
-
-  // Login (UC02). Rota pública: precisa vir antes da proteção abaixo.
-  app.use("/auth", authRoutes);
-
-  // O servidor real injeta autenticarJwt; fábricas sem middleware ficam
-  // disponíveis para testes isolados das rotas.
-  if (autenticar) {
-    app.use("/ocorrencias", autenticacao);
-    app.use("/estatisticas", autenticacao);
-    app.use("/admin/relatorio", autenticacao);
-
-    // Cadastro (POST /usuarios) é público; o restante exige login.
-    app.use("/usuarios", (request, response, next) => {
-      if (request.method === "POST" && request.path === "/") {
-        return next();
-      }
-      return autenticacao(request, response, next);
-    });
-  }
-
-  // Rotas de ocorrências.
-  app.use("/ocorrencias", ocorrenciaRoutes);
-
-  // Rotas de estatísticas e relatório.
+  app.use('/estatisticas',autenticacao);
+  app.use('/admin/relatorio',autenticacao,exigirPerfil(PERFIL_ADMIN));
   app.use(estatisticasRoutes);
-
-  app.use("/usuarios", usuariosRoutes);
-
-  // Rotas administrativas.
-  if (autenticar) {
-    const admin = criarModuloAdmin({
-      repositorioOcorrencias: ocorrenciaRepository,
-      notificar: notificacoes.notifyStatusChange,
-      autenticar: autenticacao,
-    });
-
-    // Somente administrador (TD03): usuário comum recebe 403.
-    app.use(
-        "/admin",
-        autenticacao,
-        exigirPerfil(PERFIL_ADMIN),
-        admin.router
-    );
-  } else {
-    app.use("/admin", bloquearSemLogin);
-  }
-
-  // Protege as notificações antes que suas rotas
-  // possam consultar o cabeçalho provisório x-user-id.
-  app.use(
-      ["/me", "/occurrences"],
-      autenticacao
-  );
-
+  const admin = criarModuloAdmin({repositorioOcorrencias:ocorrenciaRepository,notificar:notificacoes.notifyStatusChange,autenticar:exigirPerfil(PERFIL_ADMIN)});
+  app.use('/admin',autenticacao,admin.router);
+  app.use(['/me','/occurrences'],autenticacao);
   app.use(notificacoes.router);
-
+  app.use((_req,res)=>res.status(404).json({error:'Rota não encontrada'}));
+  app.use((e,_req,res,_next)=>{
+    const status = e.type==='entity.too.large' ? 413 : (e.statusCode || e.status || 500);
+    if(status>=500) console.error(e);
+    res.status(status).json({error:status===413?'Anexo ou requisição muito grande':status>=500?'Erro interno do servidor':e.type==='entity.parse.failed'?'JSON inválido':e.message});
+  });
   return app;
 }
-
-// Para exigir login no servidor de verdade, troque por:
-//   const app = criarApp({ autenticar: autenticarJwt });
-// Só faça isso depois que o app mobile enviar o token no header Authorization,
-// senão registrar e listar ocorrências passam a receber 401.
 const app = criarApp();
-
-
 module.exports = app;
 module.exports.criarApp = criarApp;

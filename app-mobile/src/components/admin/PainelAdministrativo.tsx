@@ -28,6 +28,7 @@ export interface PainelAdministrativoProps {
   onFiltrar: (filtro: FiltroStatus) => void;
   onAlterarStatus: (id: string, status: StatusOcorrencia) => void;
   onRecarregar: () => void;
+  onDetalhar?: (id: string) => void;
 }
 
 const STATUS = ["aberta", "em_andamento", "resolvido"] as const;
@@ -56,7 +57,7 @@ function proximosStatus(status: StatusOcorrencia): StatusOcorrencia[] {
 
 export default function PainelAdministrativo({
   ocorrencias, contagem, filtro, carregando = false, erro = null,
-  onFiltrar, onAlterarStatus, onRecarregar,
+  onFiltrar, onAlterarStatus, onRecarregar, onDetalhar,
 }: PainelAdministrativoProps) {
   const total = contagem.aberta + contagem.em_andamento + contagem.resolvido;
 
@@ -127,6 +128,7 @@ export default function PainelAdministrativo({
                 {ocorrencia.statusAtualizadoEm && (
                   <Text style={styles.data}>Atualizado em {new Date(ocorrencia.statusAtualizadoEm).toLocaleString("pt-BR")}</Text>
                 )}
+                {onDetalhar && <Pressable accessibilityRole="button" onPress={()=>onDetalhar(ocorrencia.id)}><Text style={{color:cores.primaria,fontWeight:"600"}}>Ver detalhes →</Text></Pressable>}
                 {disponiveis.length > 0 && (
                   <View style={styles.acoes}>
                     {disponiveis.map(status => (

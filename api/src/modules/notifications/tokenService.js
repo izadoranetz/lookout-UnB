@@ -23,7 +23,13 @@ function createTokenService({ store }) {
       .map((t) => t.token);
   }
 
-  return { register, tokensFor };
+  async function remove(userId, token) {
+    if (typeof token !== "string" || !EXPO_TOKEN.test(token)) throw new HttpError(400, "Token inválido");
+    const data = store.read();
+    data.deviceTokens = data.deviceTokens.filter(t => !(t.userId === String(userId) && t.token === token));
+    store.write(data);
+  }
+  return { register, tokensFor, remove };
 }
 
 module.exports = { createTokenService };

@@ -13,12 +13,13 @@ function exigirAdmin(usuario) {
 }
 
 function pertenceAJurisdicao(usuario, ocorrencia) {
+  if (usuario.todasAreas === true) return true;
   return Array.isArray(usuario.areasIds) && ocorrencia.areaId != null &&
     usuario.areasIds.includes(ocorrencia.areaId);
 }
 
 function disponivel(ocorrencia) {
-  return ocorrencia && !ocorrencia.excluida && !ocorrencia.deleted;
+  return ocorrencia && !ocorrencia.excluida && !ocorrencia.deleted && ocorrencia.status !== 'excluida';
 }
 
 // UC08: aberta -> em_andamento ou resolvido; em_andamento -> resolvido.

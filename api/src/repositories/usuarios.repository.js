@@ -1,54 +1,21 @@
-const fs = require("node:fs/promises");
-const path = require("node:path");
-
-function caminhoDoArquivo() {
-  const dataDir = process.env.DATA_DIR || path.join(__dirname, "..", "data");
-
-  return path.join(dataDir, "usuarios.json");
-}
-
-// async function listar() {
-//   const dataDir = process.env.DATA_DIR || path.join(__dirname, "..", "data");
-
-//   return path.join(dataDir, "usuarios.json");
-// }
-
-async function listar() {
-  try {
-    const conteudo = await fs.readFile(caminhoDoArquivo(), "utf8");
-
-    return JSON.parse(conteudo);
-  } catch (erro) {
-    // Primeiro cadastro: o arquivo ainda não existe.
-    if (erro.code === "ENOENT") {
-      return [];
-    }
-
-    throw erro;
-  }
-}
-
+const { arquivoDados, lerLista, modificarLista, erroHttp } = require('../lib/dados');
+const arquivo = () => arquivoDados('usuarios.json');
+async function listar() { return lerLista(arquivo()); }
 async function criar(usuario) {
-  const usuarios = await listar();
-  usuarios.push(usuario);
-
-  const arquivo = caminhoDoArquivo();
-  await fs.mkdir(path.dirname(arquivo), { recursive: true });
-  await fs.writeFile(arquivo, `${JSON.stringify(usuarios, null, 2)}\n`, "utf8");
-
-  return usuario;
+  return modificarLista(arquivo(), usuarios => {
+    if (usuarios.some(u => u.email.toLowerCase() === usuario.email.toLowerCase())) throw erroHttp(409, 'Este e-mail já está em uso');
+    if (usuarios.some(u => u.nomeUsuario === usuario.nomeUsuario)) throw erroHttp(409, 'Este nome de usuário já está em uso');
+    usuarios.push(usuario);
+    return usuario;
+  });
 }
-
-async function obterPorNomeUsuario(nomeUsuario) {
-  const usuarios = await listar();
-
-  return (
-    usuarios.find((usuario) => usuario.nomeUsuario === nomeUsuario) || null
-  );
+async function atualizar(id, alterar) {
+  return modificarLista(arquivo(), usuarios => {
+    const usuario = usuarios.find(u => u.id === id);
+    if (!usuario) throw erroHttp(404, 'Usuário não encontrado');
+    return alterar(usuario, usuarios);
+  });
 }
-
-module.exports = {
-  listar,
-  criar,
-  obterPorNomeUsuario,
-};
+async function obterPorNomeUsuario(nomeUsuario) { return (await listar()).find(u => u.nomeUsuario === nomeUsuario) || null; }
+async function obterPorEmail(email) { return (await listar()).find(u => u.email.toLowerCase() === email.toLowerCase()) || null; }
+module.exports = { listar, criar, atualizar, obterPorNomeUsuario, obterPorEmail };

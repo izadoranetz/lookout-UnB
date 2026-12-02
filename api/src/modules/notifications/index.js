@@ -1,13 +1,13 @@
-const path = require("path");
+const { arquivoDados } = require("../../lib/dados");
 const { createJsonStore } = require("./jsonStore");
 const { createNotificationsModule } = require("./createModule");
-const { getOccurrence, listOccurrences } = require("./occurrenceLookup");
+const { getOccurrence } = require("./occurrenceLookup");
 const { sendExpoPush } = require("./pushSender");
 
 const notifications = createNotificationsModule({
-  store: createJsonStore(path.join(__dirname, "../../../data/notifications.json")),
+  store: createJsonStore(() => arquivoDados("notifications.json")),
   getOccurrence,
-  listOccurrences,
+  obterTipos: async()=> (await require("../admin/configuracoesBase").criarRepositorioConfiguracoesPadrao().ler()).tipos,
   sendPush: sendExpoPush,
 });
 

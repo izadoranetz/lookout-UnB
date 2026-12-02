@@ -1,0 +1,20 @@
+import React,{useCallback,useEffect,useState} from 'react';
+import { Image,Text,TextInput,View,Platform } from 'react-native';
+import { router } from 'expo-router';
+import { Acao,Carregando,Chip,Confirmacao,Erro,Tela,u } from '../components/fluxos/UI';
+import { configuracoes,criarOcorrencia,type Posicao,type Anexo } from '../api/ocorrencias';
+import { useRecurso,mensagemErro } from '../hooks/useRecurso';
+import { obterLocalizacao } from '../lib/localizacao';
+import { selecionarMidia } from '../lib/midia';
+export default function Registrar(){
+  const cfg=useRecurso(configuracoes);const [tipo,setTipo]=useState('');const [descricao,setDescricao]=useState('');const [posicao,setPosicao]=useState<Posicao|null>(null);const [gps,setGps]=useState(false);const [erroGps,setErroGps]=useState<string|null>(null);const [anexo,setAnexo]=useState<Anexo|null>(null);const [erro,setErro]=useState<string|null>(null);const [ocupado,setOcupado]=useState(false);const [confirmar,setConfirmar]=useState(false);
+  const localizar=useCallback(async()=>{setGps(true);setErroGps(null);setPosicao(null);try{setPosicao(await obterLocalizacao());}catch(e){setErroGps(mensagemErro(e));}finally{setGps(false);}},[]);
+  useEffect(()=>{void localizar();},[localizar]);
+  async function escolher(camera=false){setErro(null);try{const a=await selecionarMidia(camera);if(a)setAnexo(a);}catch(e){setErro(mensagemErro(e));}}
+  async function salvar(){if(!posicao||!tipo||!descricao.trim()||ocupado)return;setOcupado(true);setErro(null);try{const o=await criarOcorrencia({tipo,descricao:descricao.trim(),...posicao,...(anexo?{anexo}:{})});router.replace({pathname:'/ocorrencia/[id]',params:{id:o.id}});}catch(e){setErro(mensagemErro(e));setConfirmar(false);}finally{setOcupado(false);}}
+  return <Tela titulo="Nova ocorrência"><Text style={u.subtitulo}>Descreva o problema. A localização real do aparelho é obrigatória; foto ou vídeo são opcionais.</Text><Erro mensagem={cfg.erro} tentar={()=>void cfg.recarregar()}/>{cfg.carregando?<Carregando/>:<View style={u.card}><Text style={u.secao}>Tipo de ocorrência</Text><View style={u.linha}>{cfg.dados?.tipos.map(t=><Chip key={t.id} texto={t.nome} ativo={tipo===t.nome} onPress={()=>setTipo(t.nome)}/>)}</View>{!cfg.dados?.tipos.length&&<Text style={u.subtitulo}>Nenhum tipo ativo cadastrado.</Text>}</View>}
+  <View style={u.card}><Text style={u.secao}>Descrição</Text><TextInput accessibilityLabel="Descrição" value={descricao} onChangeText={setDescricao} multiline maxLength={4000} placeholder="O que aconteceu?" style={[u.input,{minHeight:120,textAlignVertical:'top'}]}/><Text style={u.subtitulo}>{descricao.length}/4000</Text></View>
+  <View style={u.card}><Text style={u.secao}>Localização</Text>{gps?<Carregando/>:posicao?<Text style={u.texto}>{posicao.latitude.toFixed(6)}, {posicao.longitude.toFixed(6)} • GPS obtido</Text>:<Erro mensagem={erroGps||'Localização indisponível'}/>}<Acao texto="Obter localização novamente" secundaria disabled={gps||ocupado} onPress={()=>void localizar()}/></View>
+  <View style={u.card}><Text style={u.secao}>Anexo (opcional)</Text><Text style={u.subtitulo}>Uma foto ou vídeo de até 10 MB. JPEG, PNG, WebP, HEIC, MP4 ou MOV.</Text>{anexo&&<>{anexo.mime.startsWith('image/')?<Image source={{uri:`data:${anexo.mime};base64,${anexo.base64}`}} style={{height:180,width:'100%',borderRadius:12}} resizeMode="contain"/>:<Text style={u.texto}>Vídeo selecionado</Text>}<Acao texto="Remover anexo" secundaria onPress={()=>setAnexo(null)}/></>}<Acao texto="Escolher foto ou vídeo" secundaria onPress={()=>void escolher()} disabled={ocupado}/>{Platform.OS!=='web'&&<Acao texto="Tirar foto" secundaria onPress={()=>void escolher(true)} disabled={ocupado}/>}</View>
+  <Erro mensagem={erro}/>{confirmar?<Confirmacao titulo="Confirmar registro" descricao="Deseja salvar esta ocorrência com os dados e a localização informados?" ocupado={ocupado} onCancelar={()=>setConfirmar(false)} onConfirmar={()=>void salvar()}/>:<Acao texto="Salvar ocorrência" disabled={ocupado||!posicao||!tipo||!descricao.trim()||cfg.carregando} onPress={()=>setConfirmar(true)}/>}</Tela>;
+}

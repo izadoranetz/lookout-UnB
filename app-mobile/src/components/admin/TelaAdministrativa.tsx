@@ -5,7 +5,7 @@ import type { StatusOcorrencia } from "./PainelAdministrativo";
 import { usePainelAdmin } from "../../hooks/admin/usePainelAdmin";
 import { cores, espaco, raio, alturas, tipografia, medidas } from "../../theme/admin";
 
-export interface TelaAdministrativaProps { token: string; }
+export interface TelaAdministrativaProps { token: string; onDetalhar?: (id: string) => void; }
 interface AlteracaoPendente {
   id: string;
   descricao: string;
@@ -21,11 +21,11 @@ const STATUS_VISUAL = {
   resolvido: cores.status.resolvido,
 };
 
-export default function TelaAdministrativa({ token }: TelaAdministrativaProps) {
-  return <ConteudoAdministrativo key={token} token={token} />;
+export default function TelaAdministrativa({ token, onDetalhar }: TelaAdministrativaProps) {
+  return <ConteudoAdministrativo key={token} token={token} onDetalhar={onDetalhar} />;
 }
 
-function ConteudoAdministrativo({ token }: TelaAdministrativaProps) {
+function ConteudoAdministrativo({ token, onDetalhar }: TelaAdministrativaProps) {
   const estado = usePainelAdmin(token);
   const [alteracaoPendente, setAlteracaoPendente] = useState<AlteracaoPendente | null>(null);
   const confirmando = useRef(false);
@@ -62,7 +62,7 @@ function ConteudoAdministrativo({ token }: TelaAdministrativaProps) {
       <PainelAdministrativo
         ocorrencias={estado.ocorrencias} contagem={estado.contagem} filtro={estado.filtro}
         carregando={estado.carregando} erro={estado.erro} onFiltrar={estado.onFiltrar}
-        onRecarregar={estado.onRecarregar} onAlterarStatus={solicitarAlteracao}
+        onRecarregar={estado.onRecarregar} onAlterarStatus={solicitarAlteracao} onDetalhar={onDetalhar}
       />
       <Modal visible={alteracaoPendente !== null} transparent animationType="fade" onRequestClose={cancelarAlteracao}>
         {alteracaoPendente && (

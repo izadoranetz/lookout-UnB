@@ -1,50 +1,23 @@
-const jwt = require("jsonwebtoken");
-
-const PERFIL_ADMIN = "administrador";
-
-function obterSegredo() {
-    if (!process.env.JWT_SECRET) {
-        throw new Error("JWT_SECRET não definido");
-    }
-    return process.env.JWT_SECRET;
+const jwt = require('jsonwebtoken');
+const { obterSegredo, revogada } = require('../lib/sessoes');
+const repositorio = require('../repositories/usuarios.repository');
+const { usuarioPublico } = require('../lib/usuarioPublico');
+const PERFIL_ADMIN = 'administrador';
+async function autenticarJwt(request, response, next) {
+  const [esquema, token, extra] = (request.headers.authorization || '').split(' ');
+  if (esquema !== 'Bearer' || !token || extra) return response.status(401).json({ error: 'Token ausente' });
+  let payload;
+  try { payload = jwt.verify(token, obterSegredo(), { algorithms: ['HS256'] }); }
+  catch (erro) { return response.status(401).json({ error: erro.name === 'TokenExpiredError' ? 'Sessão expirada. Entre novamente.' : 'Token inválido' }); }
+  try {
+    if (typeof payload !== 'object' || !payload.id || !payload.jti || await revogada(payload.jti)) return response.status(401).json({ error: 'Sessão inválida' });
+    const usuario = (await repositorio.listar()).find(u => String(u.id ?? u.nomeUsuario) === String(payload.id));
+    if (!usuario || usuario.ativo === false) return response.status(401).json({ error: 'Sessão inválida' });
+    request.auth = payload;
+    request.user = await usuarioPublico(usuario);
+    request.usuario = request.user;
+    return next();
+  } catch (erro) { return next(erro); }
 }
-
-// Valida o JWT do header "Authorization: Bearer <token>" e preenche request.user (TD03).
-function autenticarJwt(request, response, next) {
-    const [esquema, token] = (request.headers.authorization || "").split(" ");
-
-    if (esquema !== "Bearer" || !token) {
-        return response.status(401).json({ error: "Token ausente" });
-    }
-
-    const segredo = obterSegredo();
-
-    try {
-        const payload = jwt.verify(token, segredo);
-        request.user = {
-            id: payload.id,
-            perfil: payload.perfil,
-            areasIds: Array.isArray(payload.areasIds) ? payload.areasIds : [],
-        };
-        return next();
-    } catch (erro) {
-        if (erro.name === "TokenExpiredError") {
-            return response
-                .status(401)
-                .json({ error: "Sessão expirada. Entre novamente." });
-        }
-        return response.status(401).json({ error: "Token inválido" });
-    }
-}
-
-// Deve vir depois do autenticarJwt. Usuário sem o perfil exigido recebe 403.
-function exigirPerfil(perfil) {
-    return function verificarPerfil(request, response, next) {
-        if (request.user?.perfil !== perfil) {
-            return response.status(403).json({ error: "Acesso negado" });
-        }
-        return next();
-    };
-}
-
+function exigirPerfil(perfil) { return (request, response, next) => request.user?.perfil === perfil ? next() : response.status(403).json({ error: 'Acesso negado' }); }
 module.exports = { autenticarJwt, exigirPerfil, PERFIL_ADMIN };

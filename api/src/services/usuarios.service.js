@@ -21,7 +21,7 @@ function preenchido(valor) {
 function senhaValida(senha) {
     return (
         typeof senha === "string" &&
-        senha.length >= 8 &&
+        senha.length >= 8 && senha.length <= 512 &&
         /\p{L}/u.test(senha) &&
         /\d/.test(senha)
     );
@@ -54,7 +54,7 @@ async function criar(data) {
     const nomeUsuario = data.nomeUsuario.trim();
     const email = data.email.trim().toLowerCase();
 
-    if (!FORMATO_EMAIL.test(email)) {
+    if (email.length > 254 || !FORMATO_EMAIL.test(email)) {
         throw criarErro("Informe um e-mail válido", 400);
     }
 
@@ -64,6 +64,8 @@ async function criar(data) {
             400
         );
     }
+
+    if (nomeUsuario.length > 80) throw criarErro("Nome de usuário muito longo", 400);
 
     const usuariosExistentes = await usuarioRepository.listar();
 

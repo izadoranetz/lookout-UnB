@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useTokenSessao } from "../contexts/SessaoContext";
 import {
   consultarEstatisticas,
   ErroTecnicoError,
@@ -72,7 +71,6 @@ export default function useEstatisticas({
   previaAtiva,
   regiaoId,
 }: UseEstatisticasParametros) {
-  const token = useTokenSessao();
   const [estado, setEstado] = useState<EstadoEstatisticas>({
     tipo: "carregando",
   });
@@ -98,7 +96,7 @@ export default function useEstatisticas({
       };
     }
 
-    consultarEstatisticas({ periodo, regiaoId, token })
+    consultarEstatisticas({ periodo, regiaoId })
       .then((resposta) => {
         if (montado) {
           if (resposta.vazio) {
@@ -130,7 +128,7 @@ export default function useEstatisticas({
     return () => {
       montado = false;
     };
-  }, [periodo, previaAtiva, regiaoId, tentativa, token]);
+  }, [periodo, previaAtiva, regiaoId, tentativa]);
 
   function tentarNovamente() {
     setTentativa((valorAtual) => valorAtual + 1);

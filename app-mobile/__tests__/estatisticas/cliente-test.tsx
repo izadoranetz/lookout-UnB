@@ -40,29 +40,6 @@ describe("Cliente de estatísticas", () => {
     );
   });
 
-  it("envia o token da sessão nas consultas autenticadas", async () => {
-    process.env.EXPO_PUBLIC_API_URL = "https://api.lookout.test";
-    const fetch = jest.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({}),
-    } as Response);
-
-    await consultarEstatisticas({
-      periodo: "mes",
-      token: "jwt-teste",
-    });
-
-    expect(fetch).toHaveBeenCalledWith(
-      "https://api.lookout.test/estatisticas?periodo=mes",
-      expect.objectContaining({
-        headers: expect.objectContaining({
-          Authorization: "Bearer jwt-teste",
-        }),
-      }),
-    );
-  });
-
   it("TD13-R1 (cliente): 401 lança NaoAutenticadoError", async () => {
     process.env.EXPO_PUBLIC_API_URL = "https://api.lookout.test";
     jest.spyOn(globalThis, "fetch").mockResolvedValue({

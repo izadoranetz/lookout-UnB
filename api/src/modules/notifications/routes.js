@@ -4,29 +4,17 @@ const { HttpError } = require("./errors");
 /**
  * Rotas de acompanhamento, preferências e notificações.
  * O id do usuário vem de `req.user.id` (middleware de autenticação, US2).
- * Enquanto o login não existe, aceita o header `x-user-id`. TROCAR depois.
+ * Identidade exclusivamente fornecida pelo middleware autenticado.
  */
 function requireUser(req, res, next) {
-  const id = req.user?.id ?? req.get("x-user-id");
+  const id = req.user?.id;
   if (!id) return res.status(401).json({ error: "Não autenticado" });
   req.userId = String(id);
   next();
 }
 
-function createNotificationsRouter({
-  followService,
-  preferencesService,
-  tokenService,
-  notificationService,
-  listOccurrences,
-}) {
+function createNotificationsRouter({ followService, preferencesService, tokenService, notificationService }) {
   const router = express.Router();
-
-  router.get("/occurrences", requireUser, async (req, res) => {
-    res.json({
-      occurrences: await listOccurrences(req.userId),
-    });
-  });
 
   router.get("/occurrences/:id/follow", requireUser, async (req, res) => {
     res.json({ following: await followService.isFollowing(req.userId, req.params.id) });
@@ -61,21 +49,20 @@ function createNotificationsRouter({
     res.json(await tokenService.register(req.userId, req.body?.token));
   });
 
+  router.delete("/me/push-token", requireUser, async (req, res) => {
+    await tokenService.remove(req.userId, req.body?.token);
+    res.status(204).end();
+  });
+
+  router.patch("/me/notifications/:id/read", requireUser, async (req,res) => {
+    res.json(await notificationService.markRead(req.userId,req.params.id));
+  });
+
   router.get("/me/notifications", requireUser, async (req, res) => {
     res.json({ notifications: await notificationService.listForUser(req.userId) });
   });
 
-  router.patch("/me/notifications/:id/read", requireUser, async (req, res) => {
-    const notification = await notificationService.markAsRead(
-      req.userId,
-      req.params.id
-    );
-    if (!notification) {
-      return res.status(404).json({ error: "Notificação não encontrada" });
-    }
-    return res.json({ notification });
-  });
-
+   
   router.use((err, _req, res, _next) => {
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
     console.error(err);

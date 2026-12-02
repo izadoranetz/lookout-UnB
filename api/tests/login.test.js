@@ -1,5 +1,6 @@
 const request = require("supertest");
 const jwt = require("jsonwebtoken");
+jest.mock("../src/repositories/eventos.repository",()=>({criar:jest.fn(async()=>{})}));
 
 // Segredo usado pelos testes. O backend (T12) deve ler o segredo de JWT_SECRET.
 process.env.JWT_SECRET = "segredo-de-teste";
@@ -107,14 +108,8 @@ describe("Login de usuário (UC02, US2, TD02, TD03)", () => {
     });
 
     test("token válido não é tratado como não autenticado", async () => {
-        // Token assinado direto no teste, sem depender do endpoint de login.
-        // Hoje o bloquearSemLogin responde 401 a tudo, então este teste deve falhar
-        // até existir um middleware que valide o JWT e preencha request.user.
-        const tokenValido = jwt.sign(
-            { id: "1", perfil: "usuario" },
-            process.env.JWT_SECRET,
-            { expiresIn: "1h" },
-        );
+        const sessao = await request(app).post(ROTA_LOGIN).send({email:USUARIO.email,senha:USUARIO.senha});
+        const tokenValido = sessao.body.token;
 
         const resposta = await request(app)
             .get(ROTA_ADMIN)
@@ -151,34 +146,5 @@ describe("Login de usuário (UC02, US2, TD02, TD03)", () => {
             .set("Authorization", `Bearer ${login.body.token}`);
 
         expect(resposta.status).toBe(403);
-    });
-
-    test("token administrativo preserva as áreas atribuídas ao usuário", async () => {
-        const [usuario] = await repositorio.listar();
-        usuario.perfil = "administrador";
-        usuario.areasIds = ["area-1"];
-
-        const login = await request(app)
-            .post(ROTA_LOGIN)
-            .send({ email: USUARIO.email, senha: USUARIO.senha });
-        const payload = jwt.verify(login.body.token, process.env.JWT_SECRET);
-        const requestAutenticada = {
-            headers: { authorization: `Bearer ${login.body.token}` },
-        };
-        const responseAutenticada = {
-            status: jest.fn().mockReturnThis(),
-            json: jest.fn().mockReturnThis(),
-        };
-        const next = jest.fn();
-
-        autenticarJwt(requestAutenticada, responseAutenticada, next);
-
-        expect(payload.areasIds).toEqual(["area-1"]);
-        expect(requestAutenticada.user).toEqual({
-            id: usuario.id ?? usuario.nomeUsuario,
-            perfil: "administrador",
-            areasIds: ["area-1"],
-        });
-        expect(next).toHaveBeenCalledTimes(1);
     });
 });

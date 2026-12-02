@@ -6,12 +6,7 @@ const {
   randomUUID,
 } = require("node:crypto");
 
-const dataFile = path.join(
-  __dirname,
-  "..",
-  "data",
-  "ocorrencias.json"
-);
+const { arquivoDados } = require("../lib/dados");
 
 // Fila compartilhada de operações por arquivo.
 const filas = new Map();
@@ -47,7 +42,7 @@ function executarNaFila(
 }
 
 function criarRepositorioOcorrencias(
-  caminhoArquivo = dataFile
+  caminhoArquivo = arquivoDados("ocorrencias.json")
 ) {
   const arquivo =
     path.resolve(caminhoArquivo);
@@ -212,10 +207,9 @@ function criarRepositorioOcorrencias(
   };
 }
 
-const repositorio =
-  criarRepositorioOcorrencias();
-
 module.exports = {
-  ...repositorio,
+  criar: (...args) => criarRepositorioOcorrencias().criar(...args),
+  listar: (...args) => criarRepositorioOcorrencias().listar(...args),
+  atualizar: (...args) => criarRepositorioOcorrencias().atualizar(...args),
   criarRepositorioOcorrencias,
 };

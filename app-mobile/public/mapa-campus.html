@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Mapa Lookout UnB</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+  <style>
+    html,body,#map {height:100%;margin:0;background:#e8eef7}
+    #aviso {position:absolute;z-index:3;left:12px;bottom:34px;right:12px;max-width:450px;padding:10px;background:#fff3cd;color:#684800;border-radius:6px;font:13px system-ui;pointer-events:none}
+    .pin {width:22px;height:22px;border:2px solid white;border-radius:50%;background:#b54708;box-shadow:0 1px 5px #0007;cursor:pointer;padding:0}
+    .pin.andamento {background:#003070}
+    .pin.resolvido {background:#15803d}
+    .user {width:16px;height:16px;border:3px solid white;border-radius:50%;background:#2f6fd0;box-shadow:0 1px 4px #0006}
+    .maplibregl-ctrl-attrib {font-size:11px}
+  </style>
+  <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+</head>
+<body>
+  <div id="map" aria-label="Mapa dos campi da UnB"></div>
+  <div id="aviso" role="status">Carregando mapa...</div>
+<script>
+'use strict';
+const aviso = document.getElementById('aviso');
+const origin = location.origin;
+const enviar = (dados) => parent.postMessage(dados, origin);
+const falha = (mensagem) => { aviso.textContent = mensagem; aviso.hidden = false; };
+const coord = p => p && Number.isFinite(p.latitude) && Number.isFinite(p.longitude) && Math.abs(p.latitude) <= 90 && Math.abs(p.longitude) <= 180;
+const lngLat = p => [p.longitude, p.latitude];
+let map = null, dados = null, marcadores = [], centroAnterior = '', estiloPronto = false, fallback = false;
+const fonte = 'areas-lookout';
+const vazio = () => ({type:'FeatureCollection', features:[]});
+
+// Polígonos circulares geodésicos, com raio em metros (não em pixels).
+function circulo(a) {
+  const R = 6371000, rad = Math.PI/180, phi = a.latitude*rad, lambda = a.longitude*rad, d = a.raioMetros/R;
+  const pontos = [];
+  for(let i=0;i<=64;i++) {
+    const t=2*Math.PI*(i%64)/64;
+    const p=Math.asin(Math.sin(phi)*Math.cos(d)+Math.cos(phi)*Math.sin(d)*Math.cos(t));
+    const l=lambda+Math.atan2(Math.sin(t)*Math.sin(d)*Math.cos(phi),Math.cos(d)-Math.sin(phi)*Math.sin(p));
+    pontos.push([((l/rad+540)%360)-180,p/rad]);
+  }
+  return {type:'Feature',properties:{id:a.id},geometry:{type:'Polygon',coordinates:[pontos]}};
+}
+function atualizarAreas() {
+  if (!map || !estiloPronto) return;
+  const features=(dados?.areas||[]).filter(a=>coord(a)&&Number.isFinite(a.raioMetros)&&a.raioMetros>0).map(circulo);
+  if (!map.getSource(fonte)) {
+    map.addSource(fonte,{type:'geojson',data:vazio()});
+    map.addLayer({id:'areas-lookout-fill',type:'fill',source:fonte,paint:{'fill-color':'#003070','fill-opacity':0.10}});
+    map.addLayer({id:'areas-lookout-line',type:'line',source:fonte,paint:{'line-color':'#003070','line-width':1.5,'line-opacity':0.85}});
+  }
+  map.getSource(fonte).setData({type:'FeatureCollection',features});
+}
+function atualizar() {
+  if (!map || !dados) return;
+  if (coord(dados.centro)) {
+    const c=lngLat(dados.centro).join(',');
+    if(c!==centroAnterior){map.jumpTo({center:lngLat(dados.centro),zoom:14});centroAnterior=c;}
+  }
+  marcadores.forEach(m=>m.remove());marcadores=[];
+  if(coord(dados.usuario)){
+    const el=document.createElement('div');el.className='user';el.title='Minha localização';
+    marcadores.push(new maplibregl.Marker({element:el}).setLngLat(lngLat(dados.usuario)).addTo(map));
+  }
+  for(const o of dados.ocorrencias||[]){
+    if(!coord(o)||typeof o.id!=='string')continue;
+    const el=document.createElement('button');el.type='button';
+    el.className='pin'+(o.status==='em_andamento'?' andamento':o.status==='resolvido'?' resolvido':'');
+    el.title=typeof o.tipo==='string'?o.tipo:'Ocorrência';el.setAttribute('aria-label','Abrir ocorrência: '+el.title);
+    el.addEventListener('click',e=>{e.stopPropagation();enviar({tipo:'selecionar',id:o.id});});
+    marcadores.push(new maplibregl.Marker({element:el}).setLngLat(lngLat(o)).addTo(map));
+  }
+  atualizarAreas();map.resize();
+}
+window.addEventListener('message',e=>{
+  if(e.source!==parent||e.origin!==origin)return;
+  if(e.data?.tipo==='ping'){enviar({tipo:'pronto'});return;}
+  if(e.data?.tipo==='dados-mapa'){dados=e.data;atualizar();}
+});
+try {
+  if(!window.maplibregl)throw new Error('Biblioteca indisponível');
+  if(typeof maplibregl.setWorkerCount==='function')maplibregl.setWorkerCount(1);
+  map=new maplibregl.Map({
+    container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
+    center:[-47.87,-15.76],zoom:14,maxPitch:0,dragRotate:false,
+    attributionControl:{compact:false,customAttribution:'<a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a>'}
+  });
+  map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');
+  map.touchZoomRotate.disableRotation();
+  map.on('style.load',()=>{estiloPronto=true;atualizarAreas();atualizar();});
+  map.on('load',()=>{if(!fallback)aviso.hidden=true;});
+  map.on('error',()=>{if(!fallback)falha('Parte do mapa não carregou. Confira a conexão. A lista continua disponível.');});
+  setTimeout(()=>{
+    if(!estiloPronto){
+      fallback=true;
+      falha('Mapa base indisponível. Exibindo apenas as áreas e os marcadores.');
+      map.setStyle({version:8,sources:{},layers:[{id:'fundo',type:'background',paint:{'background-color':'#e8eef7'}}]});
+    }
+  },20000);
+} catch(e) {
+  falha('Mapa indisponível neste navegador. Verifique a conexão e a aceleração de hardware. Use Ver lista para consultar ocorrências.');
+}
+enviar({tipo:'pronto'});
+</script>
+</body>
+</html>

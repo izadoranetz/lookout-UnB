@@ -7,12 +7,13 @@ import { cores, espaco, medidas } from "../../theme/admin";
 export interface TelaPainelAdminProps {
   token: string;
   onAbrirConfiguracoes: () => void;
+  onDetalhar?: (id: string) => void;
 }
 
-export default function TelaPainelAdmin({ token, onAbrirConfiguracoes }: TelaPainelAdminProps) {
+export default function TelaPainelAdmin({ token, onAbrirConfiguracoes, onDetalhar }: TelaPainelAdminProps) {
   return (
     <View style={styles.container}>
-      <TelaAdministrativa token={token} />
+      <TelaAdministrativa token={token} {...(onDetalhar ? {onDetalhar} : {})} />
       <View style={styles.rodape}>
         <Pressable testID="abrir-configuracoes" accessibilityRole="button" onPress={onAbrirConfiguracoes} style={[estilos.botao, estilos.secundario]}>
           <Text style={estilos.textoSecundario}>Gerenciar tipos e áreas →</Text>

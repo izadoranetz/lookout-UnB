@@ -1,3 +1,7 @@
+# Nota da versão integrada
+
+A configuração de sessão e a execução do módulo agora são descritas no [README principal](../../../../README.md). Os exemplos históricos abaixo continuam úteis para a arquitetura do módulo, mas não devem ser usados como instrução para autenticação simulada em produção.
+
 
 # Módulo Administrativo — Lookout UnB
 

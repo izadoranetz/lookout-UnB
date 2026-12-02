@@ -1,7 +1,6 @@
-import {
-  ErroRequisicaoAutenticada,
-  requisitarAutenticado,
-} from "./requisitarAutenticado";
+import { obterUrlApi } from "./url";
+import { tokenAtual, invalidarSessao } from "./sessaoRuntime";
+import { fetchComPrazo } from "./http";
 
 export type PeriodoEstatisticas = "semana" | "mes" | "ano";
 
@@ -38,7 +37,6 @@ export type RespostaEstatisticas =
 type ParametrosConsulta = {
   periodo: PeriodoEstatisticas;
   regiaoId?: string;
-  token?: string | null;
 };
 
 export class NaoAutenticadoError extends Error {
@@ -58,25 +56,28 @@ export class ErroTecnicoError extends Error {
 export async function consultarEstatisticas({
   periodo,
   regiaoId,
-  token = null,
 }: ParametrosConsulta): Promise<RespostaEstatisticas> {
   const parametros = [`periodo=${encodeURIComponent(periodo)}`];
   if (regiaoId) {
     parametros.push(`regiaoId=${encodeURIComponent(regiaoId)}`);
   }
 
+  const token = tokenAtual();
+  let response: Response;
   try {
-    return await requisitarAutenticado<RespostaEstatisticas>(
-      `/estatisticas?${parametros.join("&")}`,
-      token,
-    );
-  } catch (error) {
-    if (
-      error instanceof ErroRequisicaoAutenticada &&
-      error.status === 401
-    ) {
-      throw new NaoAutenticadoError();
-    }
+    const url = `${obterUrlApi()}/estatisticas?${parametros.join("&")}`;
+    response = token ? await fetchComPrazo(url, { headers: { Authorization: `Bearer ${token}` } }) : await fetch(url);
+  } catch {
     throw new ErroTecnicoError();
   }
+
+  if (response.status === 401) {
+    invalidarSessao(token);
+    throw new NaoAutenticadoError();
+  }
+  if (!response.ok) {
+    throw new ErroTecnicoError();
+  }
+
+  return response.json();
 }

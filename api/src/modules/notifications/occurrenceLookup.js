@@ -19,8 +19,12 @@ function createOccurrenceLookup(repositorio) {
       return null;
     }
 
+    const { anexo, ...resto } = ocorrencia;
+    delete resto.votos;
+    delete resto.userId;
     return {
-      ...ocorrencia,
+      ...resto,
+      ...(anexo ? { anexo: { mime: anexo.mime, tamanho: anexo.tamanho } } : {}),
 
       type: ocorrencia.tipo,
 
@@ -29,32 +33,9 @@ function createOccurrenceLookup(repositorio) {
 
       deleted: Boolean(
         ocorrencia.deleted ||
-        ocorrencia.excluida
+        ocorrencia.excluida || ocorrencia.status === "excluida"
       ),
     };
-  };
-}
-
-function createOccurrenceList(repositorio) {
-  return async function listOccurrences(userId) {
-    const ocorrencias = await repositorio.listar();
-
-    return ocorrencias
-      .filter(
-        ocorrencia =>
-          !ocorrencia.deleted &&
-          !ocorrencia.excluida &&
-          String(ocorrencia.userId) !== String(userId)
-      )
-      .map(ocorrencia => ({
-        id: String(ocorrencia.id),
-        type: ocorrencia.tipo,
-        description: ocorrencia.descricao,
-        lat: ocorrencia.latitude ?? null,
-        lng: ocorrencia.longitude ?? null,
-        status: ocorrencia.status,
-        createdAt: ocorrencia.criadaEm,
-      }));
   };
 }
 
@@ -62,14 +43,8 @@ const getOccurrence =
   createOccurrenceLookup(
     ocorrenciaRepository
   );
-const listOccurrences =
-  createOccurrenceList(
-    ocorrenciaRepository
-  );
 
 module.exports = {
   getOccurrence,
   createOccurrenceLookup,
-  listOccurrences,
-  createOccurrenceList,
 };

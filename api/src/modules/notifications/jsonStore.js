@@ -10,17 +10,22 @@ const emptyData = () => ({
 
 /** Armazenamento em arquivo JSON (decisão do grupo: sem banco de dados). */
 function createJsonStore(filePath) {
+  const arquivo = () => typeof filePath === "function" ? filePath() : filePath;
   return {
     read() {
       try {
-        return { ...emptyData(), ...JSON.parse(fs.readFileSync(filePath, "utf8")) };
-      } catch {
-        return emptyData();
+        return { ...emptyData(), ...JSON.parse(fs.readFileSync(arquivo(), "utf8")) };
+      } catch (erro) {
+        if (erro.code === "ENOENT") return emptyData();
+        throw erro;
       }
     },
     write(data) {
-      fs.mkdirSync(path.dirname(filePath), { recursive: true });
-      fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
+      const destino = arquivo();
+      fs.mkdirSync(path.dirname(destino), { recursive: true });
+      const temp = `${destino}.${require("node:crypto").randomUUID()}.tmp`;
+      try { fs.writeFileSync(temp, JSON.stringify(data, null, 2), { mode: 0o600 }); fs.renameSync(temp, destino); }
+      finally { fs.rmSync(temp, { force: true }); }
     },
   };
 }

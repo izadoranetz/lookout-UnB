@@ -5,7 +5,7 @@ async function consultar(request, response) {
     const resultado = await estatisticasService.consultar({
       usuario: request.usuario,
       regiaoId: request.query.regiaoId,
-      periodo: request.query.periodo,
+      periodo: request.query.periodo ?? "mes",
     });
     response.json(resultado);
   } catch (error) {

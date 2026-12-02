@@ -34,14 +34,5 @@
       "longitude": -48.106
     },
     "raioM": 2500
-  },
-  {
-    "id": "aguas-claras",
-    "nome": "Águas Claras",
-    "centro": {
-      "latitude": -15.839,
-      "longitude": -48.026
-    },
-    "raioM": 2500
   }
 ]

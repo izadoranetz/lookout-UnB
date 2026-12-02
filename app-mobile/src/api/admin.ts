@@ -1,5 +1,7 @@
 
 import { obterUrlApi } from "./url";
+import { invalidarSessao, tokenAtual } from "./sessaoRuntime";
+import { fetchComPrazo } from "./http";
 
 import type {
   ContagemStatus,
@@ -59,10 +61,8 @@ export async function requisitarAdmin<T>(
   let resposta: Response;
 
   try {
-    resposta = await fetch(
-      `${obterUrlApi()}${rota}`,
-      opcoes
-    );
+    const url = `${obterUrlApi()}${rota}`;
+    resposta = tokenAtual() ? await fetchComPrazo(url, opcoes) : await fetch(url, opcoes);
   } catch {
     throw new ErroApiAdmin(
       "Não foi possível conectar ao servidor."
@@ -70,6 +70,7 @@ export async function requisitarAdmin<T>(
   }
 
   if (resposta.status === 401) {
+    invalidarSessao(token);
     throw new ErroApiAdmin(
       "Sessão inválida ou expirada.",
       401

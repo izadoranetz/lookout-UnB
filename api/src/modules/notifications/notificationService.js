@@ -90,7 +90,7 @@ function createNotificationService({ store, sendPush }) {
       .preferences.filter(
         (p) =>
           p.userId !== String(occurrence.userId) && // o autor não precisa ser avisado
-          p.types.includes(occurrence.type) &&
+          (p.tipoIds && occurrence.tipoId ? p.tipoIds.includes(occurrence.tipoId) : p.types.includes(occurrence.type)) &&
           isWithinRadius(p.center, point, p.radiusKm),
       );
     return deliver(
@@ -111,26 +111,14 @@ function createNotificationService({ store, sendPush }) {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
-  async function markAsRead(userId, notificationId) {
-    const data = store.read();
-    const notification = data.notifications.find(
-      item =>
-        item.id === String(notificationId) &&
-        item.userId === String(userId)
-    );
-    if (!notification) return null;
-
-    notification.read = true;
-    store.write(data);
-    return notification;
+  async function markRead(userId,id) {
+    const data=store.read();
+    const n=data.notifications.find(n=>n.id===id&&n.userId===String(userId));
+    if(!n)throw new (require('./errors').HttpError)(404,'Notificação não encontrada');
+    if(!n.read){n.read=true;store.write(data);}
+    return n;
   }
-
-  return {
-    notifyStatusChange,
-    notifyNewOccurrence,
-    listForUser,
-    markAsRead,
-  };
+  return { notifyStatusChange, notifyNewOccurrence, listForUser,markRead };
 }
 
 module.exports = { createNotificationService };
