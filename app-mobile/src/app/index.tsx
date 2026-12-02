@@ -107,6 +107,10 @@ export default function Mapa() {
       router.push("/admin");
       return;
     }
+    if (nome === "Minha conta") {
+      router.push("/minha-conta");
+      return;
+    }
     Alert.alert(nome, "Em breve");
   }
 
@@ -215,9 +219,9 @@ export default function Mapa() {
               </Pressable>
               <Pressable
                   style={styles.item}
-                  onPress={() => opcaoMenu("Info do usuário")}
+                  onPress={() => opcaoMenu("Minha conta")}
               >
-                <Text style={styles.itemTexto}>Info do usuário</Text>
+                <Text style={styles.itemTexto}>Minha conta</Text>
               </Pressable>
               <Pressable
                   accessibilityRole="button"
@@ -251,9 +255,6 @@ export default function Mapa() {
                   onPress={() => opcaoMenu("Histórico de ocorrências")}
               >
                 <Text style={styles.itemTexto}>Histórico de ocorrências</Text>
-              </Pressable>
-              <Pressable style={styles.item} onPress={aoSair}>
-                <Text style={[styles.itemTexto, { color: "#e53935" }]}>Sair</Text>
               </Pressable>
             </View>
           </Pressable>

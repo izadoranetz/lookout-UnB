@@ -40,6 +40,7 @@ function Rotas() {
           <Stack.Screen name="index" />
           <Stack.Screen name="notificacoes" />
           <Stack.Screen name="admin" />
+            <Stack.Screen name="minha-conta" />
         </Stack.Protected>
 
         <Stack.Protected guard={!estaLogado} redirectTo="/">
