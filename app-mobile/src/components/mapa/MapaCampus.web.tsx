@@ -1,5 +1,6 @@
+import { Text } from '../Tipografia';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import type { MapaProps } from './tipos';
 
 // Página estática do próprio aplicativo. Apenas dados do mapa são transmitidos.
@@ -11,11 +12,12 @@ export default function MapaCampus(props: MapaProps) {
     iframe.current?.contentWindow?.postMessage({
       tipo: 'dados-mapa',
       centro: props.centro,
+      recentrar: props.recentrar,
       usuario: props.usuario,
       areas: props.areas.map(({ id, latitude, longitude, raioMetros }) => ({ id, latitude, longitude, raioMetros })),
       ocorrencias: props.ocorrencias.map(({ id, tipo, status, latitude, longitude }) => ({ id, tipo, status, latitude, longitude })),
     }, window.location.origin);
-  }, [props.centro, props.usuario, props.areas, props.ocorrencias]);
+  }, [props.centro, props.recentrar, props.usuario, props.areas, props.ocorrencias]);
 
   useEffect(() => {
     const receber = (e: MessageEvent) => {
@@ -41,7 +43,7 @@ export default function MapaCampus(props: MapaProps) {
       {React.createElement('iframe', {
         ref: iframe,
         title: 'Mapa de ocorrências',
-        src: '/mapa-campus.html?v=openfreemap-1',
+        src: '/mapa-campus.html?v=atlas-sentinel-2-localizacao',
         referrerPolicy: 'strict-origin-when-cross-origin',
         onLoad: () => iframe.current?.contentWindow?.postMessage({ tipo: 'ping' }, window.location.origin),
         style: { width: '100%', height: '100%', border: 0, backgroundColor: '#e8eef7' },

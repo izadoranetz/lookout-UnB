@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { cores, espaco, raio } from "../theme/tokens";
+import { Text } from './Tipografia';
+import { Pressable, StyleSheet, View } from "react-native";
+import { cores, espaco, raio, acabamento } from "../theme/tokens";
 
 type ControleSegmentadoProps = {
   opcoes: readonly string[];
@@ -40,6 +41,8 @@ const estilos = StyleSheet.create({
     flexDirection: "row",
     backgroundColor: cores.fundo,
     borderRadius: raio.pilula,
+    padding: 3,
+    gap: 3,
   },
   opcao: {
     flex: 1,
@@ -49,7 +52,7 @@ const estilos = StyleSheet.create({
     borderRadius: raio.pilula,
   },
   opcaoAtiva: {
-    backgroundColor: cores.superficie,
+    ...acabamento.secundario,
   },
   texto: {
     color: cores.textoSecundario,

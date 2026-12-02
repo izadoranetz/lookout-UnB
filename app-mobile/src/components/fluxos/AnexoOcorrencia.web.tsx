@@ -1,5 +1,6 @@
+import { Text } from '../Tipografia';
 import React,{useState,useEffect} from 'react';
-import { Image,Text,View } from 'react-native';
+import { Image,View } from 'react-native';
 import { Acao,Carregando,Erro,u } from './UI';
 import { lerAnexo,type Anexo } from '../../api/ocorrencias';
 function VideoWeb({anexo}:{anexo:Anexo}){const [uri,setUri]=useState('');useEffect(()=>{const bytes=Uint8Array.from(atob(anexo.base64),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:anexo.mime}));setUri(url);return()=>URL.revokeObjectURL(url);},[anexo]);return React.createElement('video',{src:uri,controls:true,playsInline:true,style:{width:'100%',maxHeight:320,backgroundColor:'#000'}});}

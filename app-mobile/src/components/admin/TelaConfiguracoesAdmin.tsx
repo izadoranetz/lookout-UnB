@@ -1,10 +1,11 @@
+import { Text } from '../Tipografia';
 import React, { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import GerenciarTipos from "./GerenciarTipos";
 import GerenciarAreas from "./GerenciarAreas";
 import { useConfiguracoesAdmin } from "../../hooks/admin/useConfiguracoesAdmin";
 import { estilos } from "./estilosConfiguracoes";
-import { cores, espaco, raio, alturas, tipografia, medidas } from "../../theme/admin";
+import { cores, espaco, raio, alturas, tipografia, medidas, layout } from "../../theme/admin";
 
 export interface TelaConfiguracoesAdminProps { token: string; onVoltar?: () => void; }
 type AbaConfiguracoes = "tipos" | "areas";
@@ -89,12 +90,12 @@ function ConteudoConfiguracoes({ token, onVoltar }: TelaConfiguracoesAdminProps)
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: cores.fundo },
-  conteudo: { padding: espaco.lg, paddingBottom: espaco.xxl, gap: espaco.lg },
-  cabecalho: { backgroundColor: cores.primaria, borderRadius: raio.campo, padding: espaco.xl, gap: espaco.sm },
+  conteudo: { padding: espaco.lg, paddingBottom: espaco.xxl, gap: espaco.lg,width:"100%",maxWidth:layout.leitura,alignSelf:"center" },
+  cabecalho: { paddingVertical:espaco.md, gap: espaco.sm },
   voltar: { minHeight: alturas.alvoToque, justifyContent: "center" },
-  textoVoltar: { ...tipografia.rotulo, color: cores.superficie },
-  titulo: { ...tipografia.tituloTela, color: cores.superficie },
-  subtitulo: { ...tipografia.secundario, color: cores.status.emAndamento.fundo },
+  textoVoltar: { ...tipografia.rotulo, color: cores.primaria },
+  titulo: { ...tipografia.tituloTela, color: cores.texto },
+  subtitulo: { ...tipografia.secundario, color: cores.textoSecundario },
   abas: { flexDirection: "row", gap: espaco.xs, padding: espaco.xs, borderRadius: raio.campo, backgroundColor: cores.tinta },
   aba: { flex: 1, minHeight: alturas.alvoToque, borderRadius: raio.selo, justifyContent: "center", alignItems: "center", padding: espaco.sm },
   abaSelecionada: { backgroundColor: cores.superficie, borderWidth: medidas.borda, borderColor: cores.tintaBorda },

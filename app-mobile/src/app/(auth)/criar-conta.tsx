@@ -1,16 +1,13 @@
+import { Text } from '../../components/Tipografia';
 import { useState } from 'react';
 import {
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { Link, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { MolduraAutenticacao } from '../../components/MolduraAutenticacao';
 import { Ionicons } from '@expo/vector-icons';
 import { AvisoTela } from '../../components/AvisoTela';
 import { Botao } from '../../components/Botao';
@@ -112,16 +109,7 @@ export default function CriarConta() {
   }
 
   return (
-      <KeyboardAvoidingView
-          style={estilos.tela}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <StatusBar style="dark" />
-        <ScrollView
-            contentContainerStyle={estilos.rolagem}
-            keyboardShouldPersistTaps="handled"
-            bounces={false}
-        >
+      <MolduraAutenticacao cadastro>
           <Pressable
               accessibilityRole="button"
               accessibilityLabel="Voltar"
@@ -210,22 +198,11 @@ export default function CriarConta() {
               </Pressable>
             </Link>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </MolduraAutenticacao>
   );
 }
 
 const estilos = StyleSheet.create({
-  tela: {
-    flex: 1,
-    backgroundColor: cores.superficie,
-  },
-  rolagem: {
-    flexGrow: 1,
-    paddingTop: 56,
-    paddingHorizontal: espaco.xl,
-    paddingBottom: espaco.xl,
-  },
   voltar: {
     marginLeft: -10,
     width: alturas.alvoToque,

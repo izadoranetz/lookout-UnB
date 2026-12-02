@@ -1,16 +1,12 @@
+import { Text } from '../../components/Tipografia';
 import { useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { Link } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+import { MolduraAutenticacao } from '../../components/MolduraAutenticacao';
 import { AvisoTela } from '../../components/AvisoTela';
 import { Botao } from '../../components/Botao';
 import { Campo } from '../../components/Campo';
@@ -56,31 +52,12 @@ export default function Entrar() {
   }
 
   return (
-      <KeyboardAvoidingView
-          style={estilos.tela}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <StatusBar style="light" />
-        <ScrollView
-            contentContainerStyle={estilos.rolagem}
-            keyboardShouldPersistTaps="handled"
-            bounces={false}
-        >
-          <View style={estilos.cabecalho}>
-            <View style={estilos.logo}>
-              <Ionicons name="location-outline" size={30} color={cores.primaria} />
-            </View>
-            <View style={estilos.marcaGrupo}>
-              <Text style={estilos.marca}>Lookout UnB</Text>
-              <Text style={estilos.lema}>Ocorrências do campus, no mapa</Text>
-            </View>
-          </View>
-
+      <MolduraAutenticacao>
           <View style={estilos.corpo}>
             <View style={estilos.tituloGrupo}>
               <Text style={estilos.titulo}>Entrar</Text>
               <Text style={estilos.subtitulo}>
-                Acesse para registrar e acompanhar ocorrências no campus.
+                Acesse para registrar e acompanhar ocorrências na sua região.
               </Text>
             </View>
 
@@ -93,7 +70,7 @@ export default function Entrar() {
             <View style={[estilos.campos, erroGeral ? estilos.camposAposAviso : null]}>
               <Campo
                   rotulo="E-mail"
-                  placeholder="voce@unb.br"
+                  placeholder="voce@email.com"
                   value={email}
                   onChangeText={setEmail}
                   keyboardType="email-address"
@@ -132,56 +109,12 @@ export default function Entrar() {
               </Link>
             </View>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </MolduraAutenticacao>
   );
 }
 
 const estilos = StyleSheet.create({
-  tela: {
-    flex: 1,
-    backgroundColor: cores.superficie,
-  },
-  rolagem: {
-    flexGrow: 1,
-  },
-  cabecalho: {
-    height: 236,
-    paddingTop: 76,
-    paddingHorizontal: espaco.xl,
-    backgroundColor: cores.primaria,
-    borderBottomWidth: 6,
-    borderBottomColor: cores.verde,
-    alignItems: 'flex-start',
-    gap: 14,
-  },
-  logo: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: cores.superficie,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  marcaGrupo: {
-    gap: 2,
-  },
-  marca: {
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: '700',
-    color: cores.superficie,
-  },
-  lema: {
-    ...tipografia.secundario,
-    color: cores.primariaClara,
-  },
-  corpo: {
-    flexGrow: 1,
-    paddingTop: espaco.xxl,
-    paddingHorizontal: espaco.xl,
-    paddingBottom: espaco.xl,
-  },
+  corpo: { gap: espaco.sm },
   tituloGrupo: {
     gap: espaco.sm,
   },
@@ -198,13 +131,13 @@ const estilos = StyleSheet.create({
   },
   campos: {
     marginTop: espaco.xxl,
-    gap: 20,
+    gap: espaco.lg,
   },
   camposAposAviso: {
-    marginTop: 20,
+    marginTop: espaco.lg,
   },
   botao: {
-    marginTop: 28,
+    marginTop: espaco.xl,
   },
   espaco: {
     flexGrow: 1,

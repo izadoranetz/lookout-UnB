@@ -1,9 +1,9 @@
+import { Text } from '../Tipografia';
 import { useEffect, useState } from "react";
 import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import * as ExpoRouter from "expo-router";
@@ -32,7 +32,7 @@ import {
   type RotuloPeriodo,
 } from "./periodoEstatisticas";
 import useEstatisticas from "../../hooks/useEstatisticas";
-import { cores, espaco, raio } from "../../theme/tokens";
+import { cores, espaco, raio, layout } from "../../theme/tokens";
 
 const ROTA_LOGIN = "/entrar" as Href;
 
@@ -238,7 +238,7 @@ const estilos = StyleSheet.create({
     backgroundColor: cores.fundo,
   },
   conteudo: {
-    flexGrow: 1,
+    flexGrow: 1, width:"100%",maxWidth:layout.leitura,alignSelf:"center",paddingBottom:espaco.xxl,
   },
   cabecalho: {
     flexDirection: "row",
@@ -285,8 +285,7 @@ const estilos = StyleSheet.create({
   },
   resultados: {
     paddingHorizontal: espaco.lg,
-    paddingTop: espaco.xl,
-    paddingBottom: espaco.xl,
+    padding:espaco.xl,margin:espaco.lg,backgroundColor:cores.superficie,borderRadius:raio.campo,borderWidth:1,borderColor:cores.borda,
   },
   tituloGrafico: {
     color: cores.texto,

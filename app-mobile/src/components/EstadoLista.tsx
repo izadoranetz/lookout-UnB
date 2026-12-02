@@ -1,8 +1,8 @@
+import { Text } from './Tipografia';
 import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { cores, espaco } from "../theme/tokens";

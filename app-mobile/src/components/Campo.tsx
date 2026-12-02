@@ -1,14 +1,13 @@
+import { Text, TextInput } from './Tipografia';
 import { useState } from 'react';
 import {
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   TextInputProps,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { alturas, cores, espaco, raio, tipografia } from '../theme';
+import { alturas, cores, espaco, tipografia, acabamento } from '../theme';
 
 interface CampoProps extends TextInputProps {
   rotulo: string;
@@ -22,6 +21,7 @@ interface CampoProps extends TextInputProps {
 
 export function Campo({ rotulo, dica, erro, senha, style, ...resto }: CampoProps) {
   const [oculta, setOculta] = useState(true);
+  const [foco, setFoco] = useState(false);
 
   return (
     <View style={estilos.grupo}>
@@ -30,12 +30,15 @@ export function Campo({ rotulo, dica, erro, senha, style, ...resto }: CampoProps
       <View>
         <TextInput
           {...resto}
+          onFocus={(e) => { setFoco(true); resto.onFocus?.(e); }}
+          onBlur={(e) => { setFoco(false); resto.onBlur?.(e); }}
           secureTextEntry={senha ? oculta : resto.secureTextEntry}
           placeholderTextColor={cores.textoSecundario}
           accessibilityLabel={rotulo}
           style={[
             estilos.input,
             senha ? estilos.inputComOlho : null,
+            foco ? estilos.inputFoco : null,
             erro ? estilos.inputErro : null,
             style,
           ]}
@@ -80,8 +83,9 @@ const estilos = StyleSheet.create({
   input: {
     height: alturas.controle,
     borderWidth: 1.5,
+    borderBottomWidth: 2,
     borderColor: cores.borda,
-    borderRadius: raio.campo,
+    ...acabamento.campo,
     paddingHorizontal: espaco.lg,
     fontSize: 16,
     color: cores.texto,
@@ -90,6 +94,7 @@ const estilos = StyleSheet.create({
   inputComOlho: {
     paddingRight: 56,
   },
+  inputFoco: { borderColor: cores.primaria, borderWidth: 2, backgroundColor: cores.tinta },
   inputErro: {
     borderWidth: 2,
     borderColor: cores.perigo,

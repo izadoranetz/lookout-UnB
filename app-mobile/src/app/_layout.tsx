@@ -1,8 +1,13 @@
+import { useFonts } from 'expo-font';
+import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold } from '@expo-google-fonts/manrope';
+import { SpaceGrotesk_400Regular, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+import { FontesProntas } from '../components/Tipografia';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessaoProvider, useSessao } from '../contexts/SessaoContext';
 import { cores } from '../theme';
+import FocoWeb from '../components/FocoWeb';
 function Rotas() {
   const { estaLogado, carregando, usuario } = useSessao();
   if(carregando) return <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:cores.fundo}}><ActivityIndicator size="large" color={cores.primaria}/></View>;
@@ -26,4 +31,7 @@ function Rotas() {
     <Stack.Protected guard={!estaLogado}><Stack.Screen name="(auth)"/></Stack.Protected>
   </Stack>;
 }
-export default function RootLayout() { return <SafeAreaProvider><SessaoProvider><Rotas/></SessaoProvider></SafeAreaProvider>; }
+export default function RootLayout() {
+  const [fontes, erroFontes] = useFonts({Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, SpaceGrotesk_400Regular, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold});
+  return <FontesProntas.Provider value={fontes && !erroFontes}><SafeAreaProvider><FocoWeb/><SessaoProvider><Rotas/></SessaoProvider></SafeAreaProvider></FontesProntas.Provider>;
+}

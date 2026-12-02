@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Text } from '../Tipografia';
+import { Pressable, StyleSheet, View } from "react-native";
 import { cores, espaco } from "../../theme/tokens";
 
 export type AbaEstatisticas = "por-regiao" | "evolucao";

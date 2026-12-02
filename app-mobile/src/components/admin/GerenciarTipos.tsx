@@ -1,3 +1,4 @@
+import { Text, TextInput } from '../Tipografia';
 
 import React, {
   useState,
@@ -6,8 +7,6 @@ import React, {
 
 import {
   View,
-  Text,
-  TextInput,
   Pressable,
 } from "react-native";
 

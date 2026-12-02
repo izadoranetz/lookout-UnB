@@ -1,5 +1,6 @@
+import { Text } from '../Tipografia';
 import React,{useEffect,useState} from 'react';
-import { Image,Text,View } from 'react-native';
+import { Image,View } from 'react-native';
 import { File,Paths } from 'expo-file-system';
 import { VideoView,useVideoPlayer } from 'expo-video';
 import { Acao,Carregando,Erro,u } from './UI';

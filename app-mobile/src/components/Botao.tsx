@@ -1,5 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
-import { alturas, cores, raio } from '../theme';
+import { Text } from './Tipografia';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { acabamento, alturas, cores, espaco, tipografia, opacidade } from '../theme';
 
 interface BotaoProps {
   titulo: string;
@@ -8,7 +10,7 @@ interface BotaoProps {
   carregando?: boolean;
 }
 
-/** Botão primário: uma ação principal por tela (altura 52, raio 12). */
+/** Botão primário: uma ação principal por tela (altura mínima 52, cantos Atlas). */
 export function Botao({ titulo, onPress, desabilitado, carregando }: BotaoProps) {
   const bloqueado = desabilitado || carregando;
 
@@ -20,14 +22,14 @@ export function Botao({ titulo, onPress, desabilitado, carregando }: BotaoProps)
       disabled={bloqueado}
       style={({ pressed }) => [
         estilos.botao,
-        desabilitado ? estilos.desabilitado : null,
+        bloqueado ? estilos.desabilitado : null,
         pressed ? estilos.pressionado : null,
       ]}
     >
       {carregando ? (
         <ActivityIndicator color={cores.superficie} />
       ) : (
-        <Text style={estilos.texto}>{titulo}</Text>
+        <><Text style={estilos.texto}>{titulo}</Text><View style={estilos.sinal}><Ionicons name="arrow-forward" size={17} color={cores.superficie}/></View></>
       )}
     </Pressable>
   );
@@ -35,21 +37,28 @@ export function Botao({ titulo, onPress, desabilitado, carregando }: BotaoProps)
 
 const estilos = StyleSheet.create({
   botao: {
-    height: alturas.controle,
-    borderRadius: raio.campo,
-    backgroundColor: cores.primaria,
+    minHeight: alturas.controle,
+    ...acabamento.cantos,
+    ...acabamento.primario,
+    paddingHorizontal: espaco.lg,
+    paddingVertical: espaco.sm,
+    flexDirection: 'row',
+    gap: espaco.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   desabilitado: {
-    opacity: 0.5,
+    opacity: opacidade.desabilitado,
   },
   pressionado: {
-    opacity: 0.85,
+    ...acabamento.pressionado,
   },
   texto: {
     color: cores.superficie,
-    fontSize: 16,
-    fontWeight: '600',
+    ...tipografia.rotulo,
+    fontWeight: '700',
+    textAlign: 'center',
+    flex: 1,
   },
+  sinal: {...acabamento.icone,backgroundColor:acabamento.iconeClaro},
 });

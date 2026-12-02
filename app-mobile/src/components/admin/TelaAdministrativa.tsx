@@ -1,5 +1,6 @@
+import { Text } from '../Tipografia';
 import React, { useState, useRef } from "react";
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from "react-native";
 import PainelAdministrativo from "./PainelAdministrativo";
 import type { StatusOcorrencia } from "./PainelAdministrativo";
 import { usePainelAdmin } from "../../hooks/admin/usePainelAdmin";

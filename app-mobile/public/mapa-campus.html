@@ -4,21 +4,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Mapa Lookout UnB</title>
+  <title>Mapa Lookout</title>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
   <style>
     html,body,#map {height:100%;margin:0;background:#e8eef7}
     #aviso {position:absolute;z-index:3;left:12px;bottom:34px;right:12px;max-width:450px;padding:10px;background:#fff3cd;color:#684800;border-radius:6px;font:13px system-ui;pointer-events:none}
-    .pin {width:22px;height:22px;border:2px solid white;border-radius:50%;background:#b54708;box-shadow:0 1px 5px #0007;cursor:pointer;padding:0}
+    .pin {width:32px;height:32px;border:2px solid white;border-radius:12px;background:#b54708;box-shadow:0 2px 6px #11181c44;cursor:pointer;padding:0;display:grid;place-items:center;color:white} .pin svg{width:18px;height:18px;pointer-events:none} .pin:focus-visible{outline:3px solid #2f6fd0;outline-offset:3px}
     .pin.andamento {background:#003070}
-    .pin.resolvido {background:#15803d}
-    .user {width:16px;height:16px;border:3px solid white;border-radius:50%;background:#2f6fd0;box-shadow:0 1px 4px #0006}
-    .maplibregl-ctrl-attrib {font-size:11px}
+    .pin.resolvido {background:#007008}
+    .user {width:32px;height:32px;box-sizing:border-box;border:3px solid white;border-radius:50%;background:#2F6FD0;box-shadow:0 0 0 4px #2f6fd033,0 3px 8px #11181c55;display:grid;place-items:center;color:white;z-index:10;pointer-events:none}
+    .user svg {width:18px;height:18px;display:block;pointer-events:none}
+    .maplibregl-ctrl-attrib {font-size:12px}
   </style>
   <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
 </head>
 <body>
-  <div id="map" aria-label="Mapa dos campi da UnB"></div>
+  <div id="map" aria-label="Mapa de ocorrências"></div>
   <div id="aviso" role="status">Carregando mapa...</div>
 <script>
 'use strict';
@@ -28,7 +29,7 @@ const enviar = (dados) => parent.postMessage(dados, origin);
 const falha = (mensagem) => { aviso.textContent = mensagem; aviso.hidden = false; };
 const coord = p => p && Number.isFinite(p.latitude) && Number.isFinite(p.longitude) && Math.abs(p.latitude) <= 90 && Math.abs(p.longitude) <= 180;
 const lngLat = p => [p.longitude, p.latitude];
-let map = null, dados = null, marcadores = [], centroAnterior = '', estiloPronto = false, fallback = false;
+let map = null, dados = null, marcadores = [], marcadorUsuario = null, centroAnterior = '', estiloPronto = false, fallback = false;
 const fonte = 'areas-lookout';
 const vazio = () => ({type:'FeatureCollection', features:[]});
 
@@ -54,26 +55,41 @@ function atualizarAreas() {
   }
   map.getSource(fonte).setData({type:'FeatureCollection',features});
 }
+// Iconografia local, sem HTML fornecido pelo usuário.
+function icone(tipo){
+ const t=String(tipo||'').toLowerCase();
+ const paths=t.includes('ilumina')?'M9 18h6m-5 4h4M8 14a6 6 0 1 1 8 0l-1 2H9z':t.includes('infraestrutura')?'M4 19l10-10m1-5 5 5-4 4-5-5zm-9 13 4 4':t.includes('seguran')?'M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z M8 12l3 3 5-6':t.includes('limpeza')||t.includes('ambiente')?'M4 19C5 8 11 4 20 4c0 11-5 16-16 15z M4 20l12-12':t.includes('incêndio')||t.includes('incendio')?'M12 3c2 6 8 8 8 13a8 8 0 1 1-16 0c0-3 2-5 4-7 0 3 2 4 2 4 2-4 2-7 2-10z':'M12 22S4 15 4 10a8 8 0 1 1 16 0c0 5-8 12-8 12z M12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',paths);path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.appendChild(path);return svg;
+}
 function atualizar() {
   if (!map || !dados) return;
+  map.resize();
   if (coord(dados.centro)) {
-    const c=lngLat(dados.centro).join(',');
+    const c=lngLat(dados.centro).join(',')+':'+String(dados.recentrar ?? 0);
     if(c!==centroAnterior){map.jumpTo({center:lngLat(dados.centro),zoom:14});centroAnterior=c;}
   }
   marcadores.forEach(m=>m.remove());marcadores=[];
-  if(coord(dados.usuario)){
-    const el=document.createElement('div');el.className='user';el.title='Minha localização';
-    marcadores.push(new maplibregl.Marker({element:el}).setLngLat(lngLat(dados.usuario)).addTo(map));
-  }
   for(const o of dados.ocorrencias||[]){
     if(!coord(o)||typeof o.id!=='string')continue;
     const el=document.createElement('button');el.type='button';
     el.className='pin'+(o.status==='em_andamento'?' andamento':o.status==='resolvido'?' resolvido':'');
-    el.title=typeof o.tipo==='string'?o.tipo:'Ocorrência';el.setAttribute('aria-label','Abrir ocorrência: '+el.title);
+    el.title=typeof o.tipo==='string'?o.tipo:'Ocorrência';el.setAttribute('aria-label','Abrir ocorrência: '+el.title);el.appendChild(icone(o.tipo));
     el.addEventListener('click',e=>{e.stopPropagation();enviar({tipo:'selecionar',id:o.id});});
     marcadores.push(new maplibregl.Marker({element:el}).setLngLat(lngLat(o)).addTo(map));
   }
-  atualizarAreas();map.resize();
+  // O marcador pessoal não é recriado a cada atualização das ocorrências.
+  if(coord(dados.usuario)){
+    if(!marcadorUsuario){
+      const el=document.createElement('div');el.className='user';el.title='Minha localização';
+      el.setAttribute('role','img');el.setAttribute('aria-label','Minha localização');
+      const ns='http://www.w3.org/2000/svg';
+      const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+      const path=document.createElementNS(ns,'path');path.setAttribute('d','M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+      svg.appendChild(path);el.appendChild(svg);
+      marcadorUsuario=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat(lngLat(dados.usuario)).addTo(map);
+    }else{marcadorUsuario.setLngLat(lngLat(dados.usuario));}
+  }else if(marcadorUsuario){marcadorUsuario.remove();marcadorUsuario=null;}
+  atualizarAreas();
 }
 window.addEventListener('message',e=>{
   if(e.source!==parent||e.origin!==origin)return;
