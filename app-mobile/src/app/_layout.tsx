@@ -38,6 +38,8 @@ function Rotas() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={estaLogado} redirectTo="/entrar">
           <Stack.Screen name="index" />
+          <Stack.Screen name="notificacoes" />
+          <Stack.Screen name="admin" />
         </Stack.Protected>
 
         <Stack.Protected guard={!estaLogado} redirectTo="/">

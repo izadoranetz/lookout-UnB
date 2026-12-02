@@ -77,8 +77,9 @@ async function login({ email, senha }) {
     // Se o cadastro ainda não grava "id", usa o nome de usuário como identificador.
     const id = usuario.id ?? usuario.nomeUsuario;
     const perfil = usuario.perfil || "usuario";
+    const areasIds = Array.isArray(usuario.areasIds) ? usuario.areasIds : [];
 
-    const token = jwt.sign({ id, perfil }, obterSegredo(), {
+    const token = jwt.sign({ id, perfil, areasIds }, obterSegredo(), {
         expiresIn: process.env.JWT_EXPIRES_IN || "8h",
     });
 

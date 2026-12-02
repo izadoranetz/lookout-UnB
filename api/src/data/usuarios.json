@@ -11,7 +11,8 @@
     "id": "5f7cffec-ffc6-47c0-a0c4-fab9581989b9",
     "nomeUsuario": "Joao",
     "email": "joao2@gmail.com",
-    "perfil": "usuario",
+    "perfil": "administrador",
+    "areasIds": ["aguas-claras"],
     "senhaHash": "38b99a61d7283af414c6da37d9e7091e:7c869b229f7c94f0309bfddbc8389ffa9b196387245565ebea862fbc957b507883cf7bfef8199119325c2ec97bf1936dd1c7f36385076bdb9354820170d09600",
     "criadoEm": "2026-12-02T00:39:57.361Z"
   }

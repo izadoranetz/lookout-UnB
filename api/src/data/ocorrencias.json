@@ -8,9 +8,23 @@
     "longitude": -48.0348424,
     "criadaEm": "2026-12-02T00:05:57.580Z",
     "nomeUsuario": null,
+    "status": "resolvido",
+    "areaId": "aguas-claras",
+    "statusAtualizadoEm": "2026-12-02T01:02:30.545Z",
+    "userId": "5de9b7c9-42f6-4742-800f-f1997ab2f111"
+  },
+  {
+    "id": "683609d9-f6d9-4995-869a-3a56a668e64b",
+    "tipo": "Iluminação",
+    "tipoId": "tipo-48cef74e03f3a29c409a722d1ed9ff42964b7d20fa33cd48fef78d8e71cb76d6",
+    "descricao": "Mal iluminado",
+    "latitude": -15.8398843,
+    "longitude": -48.0348283,
+    "criadaEm": "2026-12-02T00:58:37.246Z",
+    "nomeUsuario": null,
     "status": "aberta",
     "areaId": "aguas-claras",
-    "statusAtualizadoEm": "2026-12-02T00:05:57.580Z",
-    "userId": "5de9b7c9-42f6-4742-800f-f1997ab2f111"
+    "statusAtualizadoEm": "2026-12-02T00:58:37.246Z",
+    "userId": "5f7cffec-ffc6-47c0-a0c4-fab9581989b9"
   }
 ]

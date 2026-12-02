@@ -38,8 +38,10 @@ jest.mock("react-native-maps", () => ({
   default: "View",
 }));
 
+const mockUseSessao = jest.fn();
+
 jest.mock("../src/contexts/SessaoContext", () => ({
-  useSessao: () => ({ token: "jwt-teste", sair: jest.fn() }),
+  useSessao: () => mockUseSessao(),
 }));
 
 const mockFetch = jest.fn<typeof fetch>();
@@ -89,6 +91,16 @@ async function openNotifications() {
 describe("tela de registro de ocorrências", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUseSessao.mockReturnValue({
+      token: "jwt-teste",
+      usuario: {
+        id: "usuario-teste",
+        nomeUsuario: "usuario",
+        email: "usuario@unb.br",
+        perfil: "usuario",
+      },
+      sair: jest.fn(),
+    });
     jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     jest
       .mocked(Location.requestForegroundPermissionsAsync)
@@ -267,6 +279,29 @@ describe("tela de registro de ocorrências", () => {
 
     expect(router.push).toHaveBeenCalledWith("/notificacoes");
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("mostra e abre o painel somente para administrador", async () => {
+    mockUseSessao.mockReturnValue({
+      token: "jwt-admin",
+      usuario: {
+        id: "admin-teste",
+        nomeUsuario: "admin",
+        email: "admin@unb.br",
+        perfil: "administrador",
+      },
+      sair: jest.fn(),
+    });
+    const ui = await render(<Mapa />);
+    const user = userEvent.setup();
+
+    await ui.findByText("☰");
+    await user.press(ui.getByRole("button", { name: "Abrir menu" }));
+    await user.press(
+      ui.getByRole("button", { name: "Painel administrativo" }),
+    );
+
+    expect(router.push).toHaveBeenCalledWith("/admin");
   });
 
   it("informa quando ainda não há ocorrências", async () => {

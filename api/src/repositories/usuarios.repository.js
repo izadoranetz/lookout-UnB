@@ -7,11 +7,11 @@ function caminhoDoArquivo() {
   return path.join(dataDir, "usuarios.json");
 }
 
-async function listar() {
-  const dataDir = process.env.DATA_DIR || path.join(__dirname, "..", "data");
+// async function listar() {
+//   const dataDir = process.env.DATA_DIR || path.join(__dirname, "..", "data");
 
-  return path.join(dataDir, "usuarios.json");
-}
+//   return path.join(dataDir, "usuarios.json");
+// }
 
 async function listar() {
   try {

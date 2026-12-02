@@ -37,7 +37,7 @@ const tipos_ocorrencia = [
 ];
 
 export default function Mapa() {
-  const { sair, token } = useSessao();
+  const { sair, token, usuario } = useSessao();
   const [posicao, setPosicao] = useState<{
     latitude: number;
     longitude: number;
@@ -101,6 +101,10 @@ export default function Mapa() {
     }
     if (nome === "Notificações") {
       router.push("/notificacoes");
+      return;
+    }
+    if (nome === "Painel administrativo") {
+      router.push("/admin");
       return;
     }
     Alert.alert(nome, "Em breve");
@@ -232,6 +236,15 @@ export default function Mapa() {
               >
                 <Text style={styles.itemTexto}>Notificações</Text>
               </Pressable>
+              {usuario?.perfil === "administrador" && (
+                <Pressable
+                    accessibilityRole="button"
+                    style={styles.item}
+                    onPress={() => opcaoMenu("Painel administrativo")}
+                >
+                  <Text style={styles.itemTexto}>Painel administrativo</Text>
+                </Pressable>
+              )}
               <Pressable
                   accessibilityRole="button"
                   style={styles.item}

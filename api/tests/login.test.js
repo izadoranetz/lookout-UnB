@@ -152,4 +152,33 @@ describe("Login de usuário (UC02, US2, TD02, TD03)", () => {
 
         expect(resposta.status).toBe(403);
     });
+
+    test("token administrativo preserva as áreas atribuídas ao usuário", async () => {
+        const [usuario] = await repositorio.listar();
+        usuario.perfil = "administrador";
+        usuario.areasIds = ["area-1"];
+
+        const login = await request(app)
+            .post(ROTA_LOGIN)
+            .send({ email: USUARIO.email, senha: USUARIO.senha });
+        const payload = jwt.verify(login.body.token, process.env.JWT_SECRET);
+        const requestAutenticada = {
+            headers: { authorization: `Bearer ${login.body.token}` },
+        };
+        const responseAutenticada = {
+            status: jest.fn().mockReturnThis(),
+            json: jest.fn().mockReturnThis(),
+        };
+        const next = jest.fn();
+
+        autenticarJwt(requestAutenticada, responseAutenticada, next);
+
+        expect(payload.areasIds).toEqual(["area-1"]);
+        expect(requestAutenticada.user).toEqual({
+            id: usuario.id ?? usuario.nomeUsuario,
+            perfil: "administrador",
+            areasIds: ["area-1"],
+        });
+        expect(next).toHaveBeenCalledTimes(1);
+    });
 });

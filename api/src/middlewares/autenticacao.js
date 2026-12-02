@@ -21,7 +21,11 @@ function autenticarJwt(request, response, next) {
 
     try {
         const payload = jwt.verify(token, segredo);
-        request.user = { id: payload.id, perfil: payload.perfil };
+        request.user = {
+            id: payload.id,
+            perfil: payload.perfil,
+            areasIds: Array.isArray(payload.areasIds) ? payload.areasIds : [],
+        };
         return next();
     } catch (erro) {
         if (erro.name === "TokenExpiredError") {
