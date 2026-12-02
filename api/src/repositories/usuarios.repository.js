@@ -1,33 +1,45 @@
-
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
-async function listar() {
+function caminhoDoArquivo() {
   const dataDir =
-    process.env.DATA_DIR ||
-    path.join(__dirname, "..", "data");
+      process.env.DATA_DIR ||
+      path.join(__dirname, "..", "data");
 
-  const dataFile = path.join(
-    dataDir,
-    "usuarios.json"
-  );
+  return path.join(dataDir, "usuarios.json");
+}
 
-  const conteudo = await fs.readFile(
-    dataFile,
-    "utf8"
-  );
+async function listar() {
+  try {
+    const conteudo = await fs.readFile(
+        caminhoDoArquivo(),
+        "utf8"
+    );
 
-  return JSON.parse(conteudo);
+    return JSON.parse(conteudo);
+  } catch (erro) {
+    // Primeiro cadastro: o arquivo ainda não existe.
+    if (erro.code === "ENOENT") {
+      return [];
+    }
+
+    throw erro;
+  }
 }
 
 async function criar(usuario) {
   const usuarios = await listar();
   usuarios.push(usuario);
+
+  const arquivo = caminhoDoArquivo();
+  await fs.mkdir(path.dirname(arquivo), { recursive: true });
   await fs.writeFile(
-      caminhoDoArquivo(),
+      arquivo,
       `${JSON.stringify(usuarios, null, 2)}\n`,
       "utf8"
   );
+
+  return usuario;
 }
 
 async function obterPorNomeUsuario(nomeUsuario) {
